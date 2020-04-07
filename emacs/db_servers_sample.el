@@ -1,0 +1,16 @@
+(setq sql-connection-alist
+      '((dbServer1 (sql-product 'postgres)
+                  (sql-port 1234)
+                  (sql-server "server1")
+                  (sql-user "user1")
+                  (sql-password "password1")
+                  (sql-database "database1"))
+        (dbServer2 (sql-product 'mysql)
+                  (sql-port 3306)
+                  (sql-server "server2")
+                  (sql-user "user2")
+                  (sql-password "password2")
+                  (sql-database "database2"))
+        ))
+
+(provide 'dbservers)

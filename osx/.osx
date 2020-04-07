@@ -1,0 +1,2 @@
+# Since I need to map cmd to meta in emacs. Disable the cmd + ctrl + d being used by os x as a hotkey
+defaults write com.apple.symbolichotkeys AppleSymbolicHotKeys -dict-add 70 '<dict><key>enabled</key><false/></dict>'

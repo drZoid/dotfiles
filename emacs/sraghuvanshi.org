@@ -1,0 +1,540 @@
+#+STARTUP: overview
+* Fundamental Libraries and Settings
+  These libraries and settings are loaded early so that I can depend
+  on them below.
+** Settings
+*** Don't pollute my config with customize variables.
+    #+BEGIN_SRC emacs-lisp
+      (setq custom-file
+            (expand-file-name (locate-user-emacs-file "custom-settings.el")))
+
+      (when (file-exists-p custom-file)
+        (load custom-file t))
+    #+END_SRC
+*** Don't load outdated byte code.
+    #+BEGIN_SRC emacs-lisp
+      (setq load-prefer-newer t)
+    #+END_SRC
+*** Don't load the startup screen
+    #+BEGIN_SRC emacs-lisp
+      (setq inhibit-startup-screen t)
+    #+END_SRC
+*** Line Numbers
+    #+BEGIN_SRC emacs-lisp
+      (global-linum-mode t)
+    #+END_SRC
+** Libraries
+   #+BEGIN_SRC emacs-lisp
+     (require 'use-package)
+     (require 'bind-key)
+   #+END_SRC
+*** Tools
+**** Auto package update
+   #+BEGIN_SRC emacs-lisp
+     (use-package auto-package-update
+     :ensure t
+     :demand t
+     :config
+     (setq auto-package-update-prompt-before-update t)
+     (setq auto-package-update-interval 14)
+     (setq auto-package-update-delete-old-versions t)
+     (setq auto-package-update-hide-results t)
+     (auto-package-update-maybe))
+   #+END_SRC
+**** Dash
+    A modern list library for emacs https://github.com/magnars/dash.el
+    #+BEGIN_SRC emacs-lisp
+      (use-package dash
+        :ensure t
+        :pin melpa)
+    #+END_SRC
+**** Diminish
+    #+BEGIN_SRC emacs-lisp
+      (use-package diminish
+        :ensure t
+        :pin melpa)
+    #+END_SRC
+**** Default text scale
+    #+BEGIN_SRC emacs-lisp
+      (use-package default-text-scale
+        :ensure t
+        :pin melpa
+        :config (default-text-scale-mode)
+      )
+    #+END_SRC
+**** Company
+     #+BEGIN_SRC emacs-lisp
+     (use-package company-lsp
+       :ensure t
+       :pin melpa)
+     (use-package company
+       :diminish company-mode
+       :commands company-mode
+       :init
+       (setq
+         company-dabbrev-ignore-case nil
+         company-dabbrev-code-ignore-case nil
+         company-dabbrev-downcase nil
+         company-idle-delay 0
+         company-minimum-prefix-length 4)
+       :config 
+         (require 'company-lsp)
+         (push 'company-lsp company-backends)
+       ;; TODO: remove this if not needed
+       ;;disables TAB in company-mode, freeing it for yasnippet
+       ;;(define-key company-active-map [tab] nil)
+       ;;(define-key company-active-map (kbd "TAB") nil)
+     )
+     #+END_SRC
+
+**** Snippets(YAS)
+     #+BEGIN_SRC emacs-lisp
+     (use-package yasnippet
+       :ensure t
+       :diminish yas-minor-mode
+       :commands yas-minor-mode
+       :config 
+         (require 'yasnippet-snippets)
+         (yas-reload-all)
+       :bind (("C-<tab>" . yas-expand))
+     )
+     (use-package yasnippet-snippets
+       :ensure t
+       :after yasnippet
+     )
+     #+END_SRC
+
+**** Flycheck
+    #+BEGIN_SRC emacs-lisp
+      (use-package flycheck
+        :ensure t
+        :pin melpa)
+    #+END_SRC
+**** Magit
+    #+BEGIN_SRC emacs-lisp
+     (use-package magit
+       :ensure t
+       :pin melpa
+       :bind (("s-g" . magit-status)
+              ("s-b" . magit-blame)))
+    #+END_SRC
+**** Git Gutter
+    The usual git gutter does not work with global line num mode. So using git-gutter-fringe
+    #+BEGIN_SRC emacs-lisp
+      (use-package fringe-helper
+       :pin melpa
+       :ensure t)
+      (use-package git-gutter-fringe
+       :ensure t
+       :demand
+       :pin melpa
+       :config
+         (set-face-foreground 'git-gutter-fr:modified "blue")
+         (set-face-foreground 'git-gutter-fr:added    "green")
+         (set-face-foreground 'git-gutter-fr:deleted  "red")
+      )
+    #+END_SRC
+**** Theme
+    #+BEGIN_SRC emacs-lisp
+    (use-package sublime-themes
+      :ensure t
+      :pin melpa
+      :config
+       (load-theme 'odersky))
+    #+END_SRC
+**** Ace window
+    #+BEGIN_SRC emacs-lisp
+    (use-package ace-window
+      :ensure t
+      :pin melpa
+      :config
+      (global-set-key (kbd "C-x p") 'ace-window)
+      (global-set-key (kbd "C-x c") 'ace-delete-window))
+    #+END_SRC
+**** Undo fix
+    #+BEGIN_SRC emacs-lisp
+    (use-package undo-tree
+      :ensure t
+      :pin gnu
+      :diminish undo-tree-mode
+      :config (global-undo-tree-mode)
+      :bind ("s-/" . undo-tree-visualize))
+    #+END_SRC
+**** Smartparantheses
+    #+BEGIN_SRC emacs-lisp
+    (use-package smartparens
+      :ensure t
+      :demand
+      :pin melpa-stable
+      :diminish smartparens-mode
+      :commands (
+        smartparens-strict-mode
+        smartparens-mode
+        sp-restrict-to-pairs-interactive
+        sp-local-pair
+        sp-pair)
+      :init
+      (setq sp-interactive-dwim t))
+    #+END_SRC
+**** CTAGS
+    #+BEGIN_SRC emacs-lisp
+     (use-package etags-select
+      :commands etags-select-find-tag)
+    #+END_SRC
+**** Helm
+    #+BEGIN_SRC emacs-lisp
+    (use-package helm
+      :ensure t
+      :pin melpa
+      :demand
+      :commands helm-imenu
+      :config
+        (progn 
+          (global-set-key (kbd "M-x") 'helm-M-x)
+          (message "running helm config")
+          (global-set-key (kbd "C-x b") 'helm-mini)
+          (global-set-key (kbd "C-x C-f") 'helm-find-files)
+          (global-set-key (kbd "C-x C-j") 'helm-imenu)
+          (global-set-key (kbd "C-x C-m") 'helm-M-x)
+          (helm-mode 1)))
+    #+END_SRC
+**** Projectile
+    #+BEGIN_SRC emacs-lisp
+    (use-package projectile
+      :demand
+      :ensure t
+      :pin melpa
+      :init 
+        (setq projectile-use-git-grep t)
+        (setq projectile-tags-file-name ".tags")
+      :bind (
+        ("s-f" . projectile-find-file)
+        ("C-c pf" . projectile-find-file)
+        ("C-c psg". projectile-grep)
+     	("s-F" . projectile-grep)
+        ("C-c pp" . projectile-switch-project))
+     )
+    #+END_SRC
+**** Projectile-Helm
+    #+BEGIN_SRC emacs-lisp
+    (use-package helm-projectile
+      :after projectile helm
+      :ensure t
+      :pin melpa
+      :config
+        (projectile-global-mode)
+        (setq projectile-completion-system 'helm)
+        (helm-projectile-on))
+    #+END_SRC
+**** Browse kill ring
+    #+BEGIN_SRC emacs-lisp
+    (use-package browse-kill-ring
+      :ensure t
+      :pin melpa
+      :bind
+        ("M-y" . browse-kill-ring))
+    #+END_SRC
+
+**** Treemacs
+    #+BEGIN_SRC emacs-lisp
+    (use-package treemacs
+      :ensure t
+      :defer t
+      :pin melpa
+      :config
+      (progn
+        (setq treemacs-follow-after-init          t
+              treemacs-width                      50
+              treemacs-indentation                2
+              treemacs-git-integration            t
+              treemacs-collapse-dirs              3
+              treemacs-silent-refresh             nil
+              treemacs-max-git-entries            5000
+              treemacs-change-root-without-asking nil
+              treemacs-recenter-after-project-jump 'always
+              treemacs-sorting                    'alphabetic-asc
+              treemacs-show-hidden-files          t
+              treemacs-never-persist              nil
+              treemacs-is-never-other-window      nil
+              treemacs-goto-tag-strategy          'refetch-index)
+
+        (treemacs-follow-mode t)
+        (treemacs-fringe-indicator-mode t)
+        (treemacs-git-mode 'deferred)
+        (treemacs-filewatch-mode t))
+      :bind
+      (:map global-map
+        ("M-0"       . treemacs-select-window)
+        ("C-x t 1"   . treemacs-delete-other-windows)
+        ("C-x t t"   . treemacs)
+        ("C-x t B"   . treemacs-bookmark)
+        ("C-x t C-t" . treemacs-find-file)
+        ("C-x t M-t" . treemacs-find-tag)))
+     ;; (:map global-map
+     ;;       ([f8]        . treemacs-add-and-display-current-project)
+   	 ;;("C-c tf" . treemacs-find-file)))
+    #+END_SRC
+***** Treemacs projectile
+    #+BEGIN_SRC emacs-lisp
+    (use-package treemacs-projectile
+      :after treemacs projectile
+      :ensure t)
+    #+END_SRC
+***** Treemacs magit
+   #+BEGIN_SRC emacs-lisp
+   (use-package treemacs-magit
+     :after treemacs magit
+     :ensure t)
+   #+END_SRC
+
+**** Regex Sanity (Visual regexp)
+    #+BEGIN_SRC emacs-lisp
+    (use-package visual-regexp
+      :demand
+      :ensure t
+      :pin melpa
+      :bind (
+       ("C-c r" . 'vr/replace)
+       ("C-c q" . 'vr/query-replace)
+      ))
+    #+END_SRC
+**** Regex engine
+    #+BEGIN_SRC emacs-lisp
+    (use-package visual-regexp-steroids
+      :demand
+      :ensure t
+      :pin melpa
+      :after visual-regexp)
+    #+END_SRC
+
+*** Languages
+**** Scala
+***** scala mode
+   #+BEGIN_SRC emacs-lisp
+     (use-package scala-mode
+      :after git-gutter-fringe smartparens
+      :ensure t
+      :pin melpa
+      :mode "\\.s\\(cala\\|bt\\)$"
+      ;;:init
+      )
+      (add-hook 'scala-mode-hook
+                (lambda()
+                  (message "running scala mode lambda")
+                  (require 'smartparens)
+                  (require 'smartparens-config)
+                  (smartparens-strict-mode)
+                  (sp-use-smartparens-bindings)
+                  (sp-pair "(" ")" :wrap "C-(")
+                  (sp-pair "{" "}" :wrap "C-{")
+                  (sp-pair "\"" "\"" :wrap "C-\"")
+                  (git-gutter-mode)
+                  (company-mode)
+                  (yas-minor-mode)
+                  (lsp)
+                )
+        )
+
+   #+END_SRC
+***** sbt mode
+  Enable sbt mode for executing sbt commands
+   #+BEGIN_SRC emacs-lisp
+   (use-package sbt-mode
+     :commands sbt-start sbt-command
+     :pin melpa
+     :ensure t
+     :config
+     ;; hack to allow using SPACE when in the minibuffer
+     (substitute-key-definition
+      'minibuffer-complete-word
+      'self-insert-command
+      minibuffer-local-completion-map)
+      ;; sbt-supershell kills sbt-mode:  https://github.com/hvesalai/emacs-sbt-mode/issues/152
+      (setq sbt:program-options '("-Dsbt.supershell=false"))
+   )
+   #+END_SRC
+***** lsp mode
+   #+BEGIN_SRC emacs-lisp
+   (use-package lsp-mode
+     :ensure t
+     :hook  (
+       (lsp-mode . lsp-lens-mode)
+;;       (scala-mode . lsp)
+     )
+     :config (setq lsp-prefer-flymake nil))
+   (use-package lsp-ui
+     :pin melpa
+     :after lsp-mode
+     :ensure t)
+   #+END_SRC
+**** Jade / Pug  
+   #+BEGIN_SRC emacs-lisp
+   (use-package pug-mode
+     :ensure t
+     :pin melpa)
+   #+END_SRC
+**** Coffeescript
+   #+BEGIN_SRC emacs-lisp
+   (use-package coffee-mode
+     :ensure t
+     :pin melpa)
+   #+END_SRC
+
+**** Python
+   #+BEGIN_SRC emacs-lisp
+   (use-package py-autopep8
+     :ensure t
+     :pin melpa)
+  
+   (use-package elpy
+     :after smartparens
+     :ensure t
+     :pin melpa
+     :config
+     (progn
+       (require 'py-autopep8)
+       (require 'flycheck)
+       (setq elpy-modules (delq 'elpy-module-flymake elpy-modules))
+       (add-hook 'elpy-mode-hook 
+                 (lambda ()
+                   (flycheck-mode)
+                   (show-paren-mode)
+                   (smartparens-strict-mode)
+                   (yas-minor-mode)
+                   (git-gutter-mode)))
+       (elpy-enable)
+       (sp-pair "(" ")" :actions '(wrap insert autoskip))
+       ))
+   #+END_SRC
+**** Groovy
+#+BEGIN_SRC emacs-lisp
+   (use-package groovy-mode
+     :ensure t	    
+     :pin melpa
+     :config)
+#+END_SRC
+
+** Backup Files
+   #+BEGIN_SRC emacs-lisp
+     (setq backup-directory-alist `(("." . "~/.saves")))
+   #+END_SRC
+** UTF8
+    #+BEGIN_SRC emacs-lisp
+      (setq locale-coding-system 'utf-8)
+      (set-terminal-coding-system 'utf-8)
+      (set-keyboard-coding-system 'utf-8)
+      (set-selection-coding-system 'utf-8)
+      (prefer-coding-system 'utf-8)
+    #+END_SRC
+** Short answers to yes/no questions.
+   #+BEGIN_SRC emacs-lisp
+     (defalias 'yes-or-no-p 'y-or-n-p)
+   #+END_SRC
+** Tab sanity
+    #+BEGIN_SRC emacs-lisp
+      (setq-default indent-tabs-mode nil)
+      (setq-default tab-width 4)
+    #+END_SRC
+** Indicate buffer boundaries in the left fringe.
+    #+BEGIN_SRC emacs-lisp
+      (setq indicate-buffer-boundaries 'left)
+    #+END_SRC
+** Append a final newline on visit or save.
+   #+BEGIN_SRC emacs-lisp
+     (setq require-final-newline 'visit-save)
+   #+END_SRC
+** Indicate empty lines at end of buffer.
+   #+BEGIN_SRC emacs-lisp
+     (setq indicate-empty-lines t)
+   #+END_SRC
+** Show parenthesis matches.
+   #+BEGIN_SRC emacs-lisp
+     (show-paren-mode)
+     (setq-default show-paren-style 'mixed)
+   #+END_SRC
+** Enable narrow to region
+   #+BEGIN_SRC emacs-lisp
+     (put 'narrow-to-region 'disabled nil)
+   #+END_SRC
+** Show line/colum numbers in mode line.
+   #+BEGIN_SRC emacs-lisp
+     (line-number-mode)
+     (column-number-mode)
+   #+END_SRC
+** SQL mode
+Don't wrap the lines around when using SQL mode. This helps in reading output with large number of columns.
+   #+BEGIN_SRC emacs-lisp
+   (add-hook 'sql-interactive-mode-hook
+          (lambda ()
+            (toggle-truncate-lines t)))
+   #+END_SRC
+ 
+* Key Bindings
+** Global
+*** Use Command key as Meta in OS X.
+  #+BEGIN_SRC emacs-lisp
+      (when (memq window-system '(mac ns))
+        (setq mac-option-key-is-meta nil
+         mac-command-key-is-meta t
+         mac-command-modifier 'meta
+         mac-option-modifier 'super)
+      )
+    #+END_SRC
+
+* Custom functions
+*** Read environment from a file
+    #+BEGIN_SRC emacs-lisp
+    (defun setEnvFromFile (filePath)
+      "Return a list of lines of a file"
+      (interactive "fFile to read environment from: ")
+      (with-temp-buffer
+        (insert-file-contents filePath)
+        (let ((contents (split-string (buffer-string) "\n" t)))
+          (while contents
+            (setq pair (split-string (car contents) "="))
+            (setq envVariable (car pair))
+            (setq value (car(cdr pair)))
+            (setenv envVariable value)
+            (setq contents (cdr contents))
+          )
+          (message "variables set from %s!" filePath)
+        )
+      )
+    )
+    #+END_SRC
+
+*** database servers
+This lets me use emacs as a db client. The server information is stored in db_servers.el. For real production environments swap it out for a gpg encrypted file.
+    #+BEGIN_SRC emacs-lisp
+(defun connect-to-db(connection)
+  (require 'dbservers "~/.dotfiles/emacs/db_servers.el.gpg")
+  ;; grab the connection and read its sql-product, which evaluates to - (sql-product (quote mysql))
+  (let ((product (car (cdar (cdr (assoc 'sql-product (assoc connection sql-connection-alist)))))))
+    (setq sql-product product)
+    (sql-connect connection))
+)
+
+(defun db-connection (connection)
+  (interactive "SWhich db?:")
+  (connect-to-db connection)
+)
+
+(defun retrieve-port-fwd(connection)
+  (require 'dbservers "~/.dotfiles/emacs/db_servers.el.gpg")
+  ;; grab the connection and read its port forward command
+  (cadr (assoc 'port-fwd-command (assoc connection sql-connection-alist)))
+)
+
+(defun get-port-fwd (connection)
+  (interactive "SWhich db?:")
+  (insert (retrieve-port-fwd connection))
+)
+
+    #+End_SRC                  
+*** gnupg fix
+This is needed to make sure that emacs prompts for the passphrase in the minibuffer. 
+When saving .gpg files
+    #+BEGIN_SRC emacs-lisp
+(setq epa-pinentry-mode 'loopback)
+    #+End_SRC
+
