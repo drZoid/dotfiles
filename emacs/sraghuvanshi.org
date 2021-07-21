@@ -1,37 +1,52 @@
 #+STARTUP: overview
-* Fundamental Libraries and Settings
+* Fundamental Libraries 
   These libraries and settings are loaded early so that I can depend
   on them below.
-** Settings
-*** Don't ring the bell
-#+begin_src emacs-lisp
-(setq ring-bell-function 'ignore)
-#+end_src
-*** Don't pollute my config with customize variables.
-    #+BEGIN_SRC emacs-lisp
-      (setq custom-file
-            (expand-file-name (locate-user-emacs-file "custom-settings.el")))
-
-      (when (file-exists-p custom-file)
-        (load custom-file t))
-    #+END_SRC
-*** Don't load outdated byte code.
-    #+BEGIN_SRC emacs-lisp
-      (setq load-prefer-newer t)
-    #+END_SRC
-*** Don't load the startup screen
-    #+BEGIN_SRC emacs-lisp
-      (setq inhibit-startup-screen t)
-    #+END_SRC
-*** Line Numbers
-    #+BEGIN_SRC emacs-lisp
-      (global-linum-mode t)
-    #+END_SRC
 ** Libraries
    #+BEGIN_SRC emacs-lisp
      (require 'use-package)
      (require 'bind-key)
+     (setq use-package-always-ensure t)
    #+END_SRC
+** Doom modeline - Better modeline
+*** All the icons
+    Do on fresh install - make sure fonts from 'all the fonts' are installed, doom-modeline needs them to show stuff correctly
+    Doom mode line needs this package
+   #+BEGIN_SRC emacs-lisp 
+     (use-package all-the-icons)
+   #+END_SRC
+*** Doom modeline - the package itself
+     #+BEGIN_SRC emacs-lisp
+       (use-package doom-modeline
+         :ensure t
+         :init
+         (doom-modeline-mode 1)
+         :config
+         (setq doom-modeline-unicode-fallback nil)
+         :custom (
+           (doom-modeline-height 15))
+       )
+
+       ;; (set-face-attribute 'mode-line nil :family "Noto Sans" :height 100)
+       ;; (set-face-attribute 'mode-line-inactive nil :family "Noto Sans" :height 100)
+   #+END_SRC
+** Rainbow delimiters
+   This package makes sure that different braces, parantheses are of different colors.
+   Makes it easy to spot matching pairs
+   #+BEGIN_SRC emacs-lisp
+   (use-package rainbow-delimiters
+     :ensure t
+     :hook (prog-mode . rainbow-delimiters-mode)
+   )
+   #+END_SRC
+** Which key
+   #+begin_src emacs-lisp
+     (use-package which-key
+       :init (which-key-mode)
+       :config
+       (setq which-key-idle-delay 1)
+     )
+   #+end_src
 ** Backup Files
    #+BEGIN_SRC emacs-lisp
      (setq backup-directory-alist `(("." . "~/.saves")))
@@ -76,7 +91,7 @@
    #+END_SRC
 ** Show line/colum numbers in mode line.
    #+BEGIN_SRC emacs-lisp
-     (line-number-mode)
+     (global-display-line-numbers-mode t)
      (column-number-mode)
    #+END_SRC
 ** SQL mode
@@ -112,14 +127,6 @@ Don't wrap the lines around when using SQL mode. This helps in reading output wi
       :ensure t
       :pin melpa)
   #+END_SRC
-** TODO: DOES NOT WORK - Default text scale
-  #+BEGIN_SRC emacs-lisp
-    (use-package default-text-scale
-      :ensure t
-      :pin melpa
-      :config (default-text-scale-mode)
-    )
-  #+END_SRC
 ** Autocompletion - Company
    #+BEGIN_SRC emacs-lisp
      (use-package company
@@ -131,7 +138,19 @@ Don't wrap the lines around when using SQL mode. This helps in reading output wi
          company-dabbrev-code-ignore-case nil
          company-dabbrev-downcase nil
          company-idle-delay 0
-         company-minimum-prefix-length 3)
+         company-minimum-prefix-length 1)
+       :config
+       (setq company-backends '(company-capf
+                                                     company-keywords
+                                                     company-semantic
+                                                     company-files
+                                                     company-etags
+                                                     company-elisp
+                                                     company-jedi
+                                                     company-cmake
+                                                     company-yasnippet
+                                                     company-dabbrev
+                                                     company-ispell))
        ;; TODO: remove this if not needed
        ;;disables TAB in company-mode, freeing it for yasnippet
        ;;(define-key company-active-map [tab] nil)
@@ -195,16 +214,41 @@ Don't wrap the lines around when using SQL mode. This helps in reading output wi
   #+END_SRC
 ** Theme
   #+BEGIN_SRC emacs-lisp
-  (use-package color-theme-sanityinc-tomorrow
-   :ensure t
-   :pin melpa
-   :config
-    (load-theme 'sanityinc-tomorrow-night t))
-  ;; package for some themes that are good eg Odersky
-  (use-package sublime-themes
-    :ensure t
-    :pin melpa)
+    (use-package color-theme-sanityinc-tomorrow
+     :ensure t
+     :pin melpa
+     ;; :config
+     ;;   (load-theme 'sanityinc-tomorrow-day t)
+    )
+    ;; package for some themes that are good eg Odersky
+    (use-package sublime-themes
+      :ensure t
+      :pin melpa)
+    (use-package solarized-theme
+      :ensure t
+      :pin melpa
+      :config
+        (load-theme 'solarized-wombat-dark t)
+    )
   #+END_SRC
+** Shell auto-complete
+#+begin_src emacs-lisp
+;; TODO: fix native completion
+    (use-package native-complete
+      :ensure t
+      :demand t
+      :pin melpa
+      :config
+      (message "native complete config")
+      (native-complete-setup-bash)
+    )
+  ;; (add-hook 'shell-mode-hook
+  ;;   (lambda ()
+  ;;      (
+  ;;        (message "running shell mode config")
+  ;;        (set (make-local-variable 'company-backends)
+  ;;           '((company-native-complete))))))
+#+end_src
 ** Ace window
   #+BEGIN_SRC emacs-lisp
   (use-package ace-window
@@ -227,7 +271,6 @@ Don't wrap the lines around when using SQL mode. This helps in reading output wi
   #+BEGIN_SRC emacs-lisp
   (use-package smartparens
     :ensure t
-    :demand
     :pin melpa
     :diminish smartparens-mode
     :commands (
@@ -238,20 +281,16 @@ Don't wrap the lines around when using SQL mode. This helps in reading output wi
       sp-pair)
     :init
     (setq sp-interactive-dwim t))
-  ;;(use-package evil-smartparens 
-    ;;:ensure t
-    ;;:pin melpa
-  ;;)
-  ;;(add-hook 'smartparens-enabled-hook #'evil-smartparens-mode)
   #+END_SRC
-** CTAGS
+** CTAGS - TODO - this is probably useless now
   #+BEGIN_SRC emacs-lisp
-   (use-package etags-select
-    :commands etags-select-find-tag)
+    ;; (use-package etags-select
+    ;;  :commands etags-select-find-tag)
   #+END_SRC
 ** Helm
   #+BEGIN_SRC emacs-lisp
   (use-package helm
+    :diminish
     :ensure t
     :pin melpa
     :demand
@@ -269,26 +308,28 @@ Don't wrap the lines around when using SQL mode. This helps in reading output wi
   #+END_SRC
 ** Projectile
   #+BEGIN_SRC emacs-lisp
-  (use-package projectile
-    :demand
-    :ensure t
-    :pin melpa
-    :init 
-      (setq projectile-use-git-grep t)
-      (setq projectile-tags-file-name ".tags")
-    :bind (
-      ("s-f" . projectile-find-file)
-      ("C-c pf" . projectile-find-file)
-      ("C-c psg". projectile-grep)
-      ("s-F" . projectile-grep)
-      ("C-c pp" . projectile-switch-project))
-   )
+    (use-package projectile
+      :demand
+      :diminish
+      :pin melpa
+      :init 
+        (setq projectile-use-git-grep t)
+        (setq projectile-tags-file-name ".tags")
+      :bind-keymap
+        ("C-c p" . projectile-command-map)
+        ("s-p" . projectile-command-map)
+      ;; :bind (
+      ;;   ("s-f" . projectile-find-file)
+      ;;   ("C-c pf" . projectile-find-file)
+      ;;   ("C-c psg". projectile-grep)
+      ;;   ("s-F" . projectile-grep)
+      ;;   ("C-c pp" . projectile-switch-project))
+     )
   #+END_SRC
-** Projectile-Helm
+*** Projectile-Helm
   #+BEGIN_SRC emacs-lisp
   (use-package helm-projectile
     :after projectile helm
-    :ensure t
     :pin melpa
     :config
       (projectile-global-mode)
@@ -312,36 +353,38 @@ Don't wrap the lines around when using SQL mode. This helps in reading output wi
     :ensure t
   )
   #+END_SRC
-** EVIL
+** Becoming EVIL
  #+BEGIN_SRC emacs-lisp
-    (use-package evil
-    :ensure t
-    :init
-    (setq evil-want-integration t)
-    (setq evil-want-keybinding nil)
-    :config
-    (evil-mode 1))
+   (use-package evil
+     :ensure t
+     :init
+     (setq evil-want-integration t)
+     (setq evil-want-keybinding nil)
+     :config
+     (evil-mode 1)
+     (define-key evil-insert-state-map (kbd "C-g") 'evil-normal-state)
+     (define-key evil-insert-state-map (kbd "C-h") 'evil-delete-backward-char-and-join)
+     (define-key evil-insert-state-map (kbd "C-l") 'evil-delete-char)
+     (evil-global-set-key 'motion "j" 'evil-next-visual-line)
+     (evil-global-set-key 'motion "k" 'evil-previous-visual-line)
+   )
 
-    (use-package evil-collection
-      :ensure t
-      :init 
-        (setq evil-collection-mode-list nil)
-        (push 'tide evil-collection-mode-list)
-        (push 'typescript-mode evil-collection-mode-list)
-      :config
-        (evil-collection-init)
-      ;; (with-eval-after-load 'tide (evil-collection-tide-setup))
-    )
-    (use-package evil-org
-      :ensure t
-      :after org
-      :config
-      (add-hook 'org-mode-hook 'evil-org-mode)
-      (add-hook 'evil-org-mode-hook
-                (lambda ()
-                  (evil-org-set-key-theme)))
-      (require 'evil-org-agenda)
-      (evil-org-agenda-set-keys))
+   (use-package evil-collection
+     :ensure t
+     :after evil
+     :config
+       (evil-collection-init)
+   )
+   ;; (use-package evil-org
+   ;;   :ensure t
+   ;;   :after org
+   ;;   :config
+   ;;   (add-hook 'org-mode-hook 'evil-org-mode)
+   ;;   (add-hook 'evil-org-mode-hook
+   ;;             (lambda ()
+   ;;               (evil-org-set-key-theme)))
+   ;;   (require 'evil-org-agenda)
+   ;;   (evil-org-agenda-set-keys))
  #+END_SRC
 *** Evil cleverparens
  #+BEGIN_SRC emacs-lisp
@@ -349,6 +392,8 @@ Don't wrap the lines around when using SQL mode. This helps in reading output wi
      :after smartparens
      :ensure t
      :pin melpa
+     :config
+     (require 'evil-cleverparens-text-objects)
    ) 
    (add-hook 'smartparens-enabled-hook #'evil-cleverparens-mode)
  #+END_SRC
@@ -359,14 +404,68 @@ Don't wrap the lines around when using SQL mode. This helps in reading output wi
      :ensure t
      :pin melpa)
  #+END_SRC
-*** Evil magit
- #+BEGIN_SRC emacs-lisp
-   (use-package evil-magit
-     :after magit
-     :demand t
-     :ensure t
-     :pin melpa-stable)
- #+END_SRC
+** Org mode
+*** Org font setup
+   #+begin_src emacs-lisp
+        (defun efs/org-font-setup ()
+          ;; Replace list hyphen with dot
+          (font-lock-add-keywords 'org-mode
+                                  '(("^ *\\([-]\\) "
+                                     (0 (prog1 () (compose-region (match-beginning 1) (match-end 1) "•"))))))
+
+          ;; Set faces for heading levels
+          (dolist (face '((org-level-1 . 1.2)
+                          (org-level-2 . 1.1)
+                          (org-level-3 . 1.05)
+                          (org-level-4 . 1.0)
+                          (org-level-5 . 1.1)
+                          (org-level-6 . 1.1)
+                          (org-level-7 . 1.1)
+                          (org-level-8 . 1.1)))
+            (set-face-attribute (car face) nil :font "Cantarell" :weight 'regular :height (cdr face)))
+
+          ;; Ensure that anything that should be fixed-pitch in Org files appears that way
+          ;; (set-face-attribute 'org-block nil    :foreground nil :inherit 'fixed-pitch)
+          ;; (set-face-attribute 'org-table nil    :inherit 'fixed-pitch)
+          ;; (set-face-attribute 'org-formula nil  :inherit 'fixed-pitch)
+          ;; (set-face-attribute 'org-code nil     :inherit '(shadow fixed-pitch))
+          ;; (set-face-attribute 'org-table nil    :inherit '(shadow fixed-pitch))
+          ;; (set-face-attribute 'org-verbatim nil :inherit '(shadow fixed-pitch))
+          ;; (set-face-attribute 'org-special-keyword nil :inherit '(font-lock-comment-face fixed-pitch))
+          ;; (set-face-attribute 'org-meta-line nil :inherit '(font-lock-comment-face fixed-pitch))
+          ;; (set-face-attribute 'org-checkbox nil  :inherit 'fixed-pitch)
+     )
+   #+end_src
+*** org basic config
+    #+begin_src emacs-lisp
+      (defun efs/org-mode-setup ()
+        (org-indent-mode)
+        ;;(variable-pitch-mode 1)
+        (visual-line-mode 1))
+
+     (setq org-list-indent-offset 2)
+      (use-package org
+        :pin org
+        :hook (org-mode . efs/org-mode-setup)
+        :config
+        (setq org-ellipsis " ▾"))
+    #+end_src
+*** org to documents exporter
+    #+begin_src emacs-lisp
+    (use-package ox-pandoc
+      :after org
+      :demand t
+    )
+    #+end_src
+
+*** Better heading bullets
+    #+begin_src emacs-lisp
+    (use-package org-bullets
+      :after org
+      :hook (org-mode . org-bullets-mode)
+      :custom
+      (org-bullets-bullet-list '("◉" "○" "●" "○" "●" "○" "●")))
+    #+end_src
 ** Treemacs
   #+BEGIN_SRC emacs-lisp
   (use-package treemacs
@@ -440,7 +539,7 @@ Don't wrap the lines around when using SQL mode. This helps in reading output wi
 *** Javascript
  #+BEGIN_SRC emacs-lisp
    (use-package js2-mode
-     :mode "\\.js\\'"
+     :mode "\\.js\\(on\\)?\\'"
      :demand t
      :init
      (add-hook 'js2-mode-hook
@@ -449,6 +548,7 @@ Don't wrap the lines around when using SQL mode. This helps in reading output wi
                  (require 'smartparens)
                  (require 'smartparens-config)
                  (require 'flycheck)
+                 (setq js2-basic-offset 2)
                  (add-hook 'after-save-hook (lambda()
                          (message "running after save hook")
                          (eslint-fix)) nil t)
@@ -458,48 +558,54 @@ Don't wrap the lines around when using SQL mode. This helps in reading output wi
                  (company-mode)
                  (yas-minor-mode)
                  (flycheck-mode)
-                 (flycheck-add-next-checker 'lsp 'javascript-eslint 'append)))
+                 ;; (flycheck-add-next-checker 'lsp 'javascript-eslint 'append)
+                 ))
      :ensure t)
-      
+
  #+END_SRC
 *** Typescript
  The sp-local-pair in config ensures that we get an indented new line between two braces when we open a brace and hit enter
  #+BEGIN_SRC emacs-lisp
- (use-package typescript-mode
-   :pin melpa
-   :ensure t
-   :mode "\\.ts\\$"
-   :config 
-   (sp-local-pair 'typescript-mode "{" nil :post-handlers '(:add ("||\n[i]" "RET")))
-   (sp-local-pair 'typescript-mode "(" nil :post-handlers '(:add ("||\n[i]" "RET")))
- )
+   (use-package typescript-mode
+     :pin melpa
+     :ensure t
+     :mode "\\.tsx?"
+     :config 
+     (sp-local-pair 'typescript-mode "{" nil :post-handlers '(:add ("||\n[i]" "RET")))
+     (sp-local-pair 'typescript-mode "(" nil :post-handlers '(:add ("||\n[i]" "RET")))
+     (sp-local-pair 'typescript-mode "[" nil :post-handlers '(:add ("||\n[i]" "RET")))
+     (setq typescript-indent-level 2)
+   )
  #+END_SRC
 
  #+BEGIN_SRC emacs-lisp
- (use-package tide
-   :ensure t
-   :pin melpa
-   :after typescript-mode company flycheck
-   :hook (before-save . tide-format-before-save))
- (add-hook 'typescript-mode-hook
-           (lambda()
-             (message "running typescript mode hook")
-             (require 'smartparens)
-             (require 'smartparens-config)
-             (require 'flycheck)
-             (smartparens-strict-mode)
-             (sp-use-smartparens-bindings)
-             (add-hook 'after-save-hook (lambda()
-               (message "running after save hook")
-               (eslint-fix)) nil t)
-             (company-mode)
-             (git-gutter-mode)
-             (tide-setup)
-             (tide-hl-identifier-mode)
-             (flycheck-mode)
-             (flycheck-add-next-checker 'typescript-tide 'javascript-eslint 'append)
-           )
- )
+   (use-package tide
+     :ensure t
+     :pin melpa
+     :after typescript-mode company flycheck
+     :hook (before-save . tide-format-before-save))
+     :config
+       (setq tide-server-max-response-length 902400)
+   (add-hook 'typescript-mode-hook
+             (lambda()
+               (message "running typescript mode hook")
+               (require 'smartparens)
+               (require 'smartparens-config)
+               (require 'flycheck)
+               (smartparens-strict-mode)
+               (sp-use-smartparens-bindings)
+               (add-hook 'after-save-hook (lambda()
+                 (message "running after save hook")
+                 (eslint-fix)) nil t)
+               (company-mode)
+               (git-gutter-mode)
+               (tide-setup)
+               (tide-hl-identifier-mode)
+               (flycheck-mode)
+               (ligature-mode)
+               ;; (flycheck-add-next-checker 'typescript-tide 'javascript-eslint 'append)
+             )
+   )
  #+END_SRC
 *** Vue
  #+BEGIN_SRC emacs-lisp
@@ -532,11 +638,13 @@ Don't wrap the lines around when using SQL mode. This helps in reading output wi
                  (smartparens-strict-mode)
                  (sp-use-smartparens-bindings)
                  (git-gutter-mode)
+                 (ligature-mode)
                  (company-mode)
                  (yas-minor-mode)
                  (lsp)
                  (flycheck-mode)
-                 (flycheck-add-next-checker 'lsp 'javascript-eslint 'append)))
+                 ;; (flycheck-add-next-checker 'lsp 'javascript-eslint 'append)
+                 )) 
      :config
        (sp-local-pair 'web-mode "{" nil :post-handlers '(:add ("||\n[i]" "RET")))
        (sp-local-pair 'web-mode "(" nil :post-handlers '(:add ("||\n[i]" "RET")))
@@ -566,7 +674,10 @@ Don't wrap the lines around when using SQL mode. This helps in reading output wi
                  (sp-pair "{" "}" :wrap "C-{")
                  (sp-pair "\"" "\"" :wrap "C-\"")
                  (git-gutter-mode)
+                 (ligature-mode)
+                 (setq lsp-completion-provider :capf)
                  (company-mode)
+                 (flycheck-mode)
                  (yas-minor-mode)
                  (lsp)
                )
@@ -592,20 +703,25 @@ Don't wrap the lines around when using SQL mode. This helps in reading output wi
   #+END_SRC
 **** lsp mode
   #+BEGIN_SRC emacs-lisp
-  (use-package lsp-metals
-    :pin melpa
-    :ensure t
-  )
-  (use-package lsp-mode
-    :ensure t
-    :hook  (
-      (lsp-mode . lsp-lens-mode)
+    (use-package lsp-metals
+      :pin melpa
+      :ensure t
     )
-    :config (setq lsp-prefer-flymake nil))
-  (use-package lsp-ui
-    :pin melpa
-    :after lsp-mode
-    :ensure t)
+
+    (use-package lsp-mode
+      :ensure t
+      :hook  (
+        (lsp-mode . lsp-lens-mode)
+      )
+      :config 
+        (setq lsp-prefer-flymake nil)
+        (add-to-list 'lsp-file-watch-ignored "[/\\\\]\\.containercache\\'")
+        (add-to-list 'lsp-file-watch-ignored "[/\\\\]\\.temp\\'")
+    )
+    (use-package lsp-ui
+      :pin melpa
+      :after lsp-mode
+      :ensure t)
   #+END_SRC
 *** Jade / Pug  
   #+BEGIN_SRC emacs-lisp
@@ -743,4 +859,43 @@ When saving .gpg files
     #+BEGIN_SRC emacs-lisp
 (setq epa-pinentry-mode 'loopback)
     #+End_SRC
+
+* Emacs Settings
+** Remove UI cruft
+#+BEGIN_SRC emacs-lisp
+  (setq inhibit-startup-message t)
+  (scroll-bar-mode -1) ; disable visual scroll bar
+  (tool-bar-mode -1) ; disable the toolbar
+  (tooltip-mode -1) ; disable tooltips
+  (set-fringe-mode 10) ; Some breathing room
+  (menu-bar-mode -1) ; no menu bar
+  (set-face-attribute 'default nil :font "Fira Code Retina")
+#+END_SRC
+*** Don't ring the bell
+#+begin_src emacs-lisp
+(setq ring-bell-function 'ignore)
+#+end_src
+*** Don't pollute my config with customize variables.
+    #+BEGIN_SRC emacs-lisp
+      (setq custom-file
+            (expand-file-name (locate-user-emacs-file "custom-settings.el")))
+
+      (when (file-exists-p custom-file)
+        (load custom-file t))
+    #+END_SRC
+*** Don't load outdated byte code.
+    #+BEGIN_SRC emacs-lisp
+      (setq load-prefer-newer t)
+    #+END_SRC
+*** Ligature
+#+BEGIN_SRC emacs-lisp
+  (use-package ligature
+    :load-path "~/.emacs.d/ligature.el"
+    :config
+     (ligature-set-ligatures 't '("www"))
+     (ligature-set-ligatures 'prog-mode '("<=" ">=" "||" "&&" ">>" "<<" ":="))
+     (ligature-set-ligatures 'scala-mode '(":::" "::" "==" "===" "!=" ":<" ":>" "=>" "<-"))
+     (ligature-set-ligatures '(typescript-mode web-mode) '("!==" "===" "=>"))
+  )
+#+END_SRC
 
