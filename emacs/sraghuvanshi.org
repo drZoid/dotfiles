@@ -192,9 +192,9 @@ Don't wrap the lines around when using SQL mode. This helps in reading output wi
   #+BEGIN_SRC emacs-lisp
    (use-package magit
      :ensure t
-     :pin melpa-stable
-     :bind (("s-g" . magit-status)
-            ("s-b" . magit-blame)))
+     :pin melpa
+     :bind (("C-c v s" . magit-status)
+            ("C-c v b" . magit-blame)))
   #+END_SRC
 ** Git Gutter
   The usual git gutter does not work with global line num mode. So using git-gutter-fringe
@@ -262,25 +262,29 @@ Don't wrap the lines around when using SQL mode. This helps in reading output wi
   #+BEGIN_SRC emacs-lisp
   (use-package undo-tree
     :ensure t
-    :pin gnu
     :diminish undo-tree-mode
     :config (global-undo-tree-mode)
     :bind ("s-/" . undo-tree-visualize))
   #+END_SRC
 ** Smartparantheses
   #+BEGIN_SRC emacs-lisp
-  (use-package smartparens
-    :ensure t
-    :pin melpa
-    :diminish smartparens-mode
-    :commands (
-      smartparens-strict-mode
-      smartparens-mode
-      sp-restrict-to-pairs-interactive
-      sp-local-pair
-      sp-pair)
-    :init
-    (setq sp-interactive-dwim t))
+      (use-package smartparens
+        :ensure t
+        :pin melpa
+        :diminish smartparens-mode
+        :commands 
+          smartparens-strict-mode
+          smartparens-mode
+          sp-restrict-to-pairs-interactive
+          sp-local-pair
+          sp-pair
+        :init
+        (setq sp-interactive-dwim t)
+        :config
+        (require 'smartparens-config)
+        (sp-use-smartparens-bindings)
+     ;;:init
+    )
   #+END_SRC
 ** CTAGS - TODO - this is probably useless now
   #+BEGIN_SRC emacs-lisp
@@ -367,6 +371,7 @@ Don't wrap the lines around when using SQL mode. This helps in reading output wi
      (define-key evil-insert-state-map (kbd "C-l") 'evil-delete-char)
      (evil-global-set-key 'motion "j" 'evil-next-visual-line)
      (evil-global-set-key 'motion "k" 'evil-previous-visual-line)
+     (setq evil-want-minibuffer t)
    )
 
    (use-package evil-collection
@@ -438,24 +443,29 @@ Don't wrap the lines around when using SQL mode. This helps in reading output wi
    #+end_src
 *** org basic config
     #+begin_src emacs-lisp
-      (defun efs/org-mode-setup ()
-        (org-indent-mode)
-        ;;(variable-pitch-mode 1)
-        (visual-line-mode 1))
+                  (defun efs/org-mode-setup ()
+                    (org-indent-mode)
+                    ;;(variable-pitch-mode 1)
+                    (visual-line-mode 1))
 
-     (setq org-list-indent-offset 2)
-      (use-package org
-        :pin org
-        :hook (org-mode . efs/org-mode-setup)
-        :config
-        (setq org-ellipsis " ▾"))
+                 (setq org-list-indent-offset 2)
+                 (use-package org
+                   :pin org
+                   :hook (org-mode . efs/org-mode-setup)
+                   :config
+                   (setq org-ellipsis " ▾")
+                   (setq org-agenda-files '("~/orgFiles/agenda/Tasks.org" "~/orgFiles/agenda/HomeTasks.org"))
+                   (setq org-agenda-start-with-log-mode t)
+                   (setq org-log-done 'time)
+                   (setq org-log-into-drawer t)
+      )
     #+end_src
 *** org to documents exporter
     #+begin_src emacs-lisp
-    (use-package ox-pandoc
-      :after org
-      :demand t
-    )
+      ;; (use-package ox-pandoc
+      ;;   :after org
+      ;;   :demand t
+      ;; )
     #+end_src
 
 *** Better heading bullets
@@ -466,6 +476,7 @@ Don't wrap the lines around when using SQL mode. This helps in reading output wi
       :custom
       (org-bullets-bullet-list '("◉" "○" "●" "○" "●" "○" "●")))
     #+end_src
+    
 ** Treemacs
   #+BEGIN_SRC emacs-lisp
   (use-package treemacs
@@ -661,15 +672,14 @@ Don't wrap the lines around when using SQL mode. This helps in reading output wi
      :ensure t
      :pin melpa
      :mode "\\.s\\(cala\\|bt\\)$"
-     ;;:init
      )
      (add-hook 'scala-mode-hook
                (lambda()
                  (message "running scala mode lambda")
-                 (require 'smartparens)
-                 (require 'smartparens-config)
+                 ;; (require 'smartparens)
+                 ;; (require 'smartparens-config)
                  (smartparens-strict-mode)
-                 (sp-use-smartparens-bindings)
+                 ;; (sp-use-smartparens-bindings)
                  (sp-pair "(" ")" :wrap "C-(")
                  (sp-pair "{" "}" :wrap "C-{")
                  (sp-pair "\"" "\"" :wrap "C-\"")
@@ -733,10 +743,14 @@ Don't wrap the lines around when using SQL mode. This helps in reading output wi
   #+BEGIN_SRC emacs-lisp
   (use-package yaml-mode
     :ensure t
-    :demand t
-    :pin melpa-stable)
+    :demand t)
   #+END_SRC
-    
+*** Terraform
+#+begin_src emacs-lisp
+(use-package terraform-mode
+  :ensure t
+  :pin melpa)
+#+end_src
 *** Coffeescript
   #+BEGIN_SRC emacs-lisp
   (use-package coffee-mode
@@ -767,7 +781,7 @@ Don't wrap the lines around when using SQL mode. This helps in reading output wi
                   (yas-minor-mode)
                   (git-gutter-mode)))
       (elpy-enable)
-      (sp-pair "(" ")" :actions '(wrap insert autoskip))
+      ;;(sp-pair "(" ")" :actions '(wrap insert autoskip))
       ))
   #+END_SRC
 *** Groovy
@@ -782,7 +796,45 @@ Don't wrap the lines around when using SQL mode. This helps in reading output wi
      :ensure t
      :pin melpa)
 #+END_SRC
-** Tools that need to be after everything
+** Email using mu4e
+#+begin_src elisp
+  (use-package mu4e
+    :ensure nil
+    :defer 30
+    :config
+    ;; This is set to 't' to avoid mail syncing issues when using mbsync
+    (setq mu4e-change-filenames-when-moving t)
+
+    ;; Refresh mail using isync every 10 minutes
+    (setq mu4e-update-interval (* 10 60))
+    (setq mu4e-get-mail-command "mbsync -a")
+    (setq mu4e-maildir "~/Mail")
+    (setq mu4e-view-show-addresses 't)
+
+    (setq mu4e-contexts
+          (list
+           ;; Work account
+           (make-mu4e-context
+            :name "Spectrum"
+            :match-func
+              (lambda (msg)
+                (when msg
+                  (string-prefix-p "/SpectrumEmail" (mu4e-message-field msg :maildir))))
+            :vars '((user-mail-address . "shwetank@getspectrum.io")
+                    (user-full-name    . "Shwetank Raghuvanshi")
+                    (mu4e-drafts-folder  . "/SpectrumEmail/[Gmail]/Drafts")
+                    (mu4e-sent-folder  . "/SpectrumEmail/[Gmail]/Sent Mail")
+                    (mu4e-refile-folder  . "/SpectrumEmail/[Gmail]/All Mail")
+                    (mu4e-trash-folder  . "/SpectrumEmail/[Gmail]/Trash")))))
+
+    (setq mu4e-maildir-shortcuts
+          '(("/SpectrumEmail/Inbox"             . ?i)
+            ("/SpectrumEmail/[Gmail]/Sent Mail" . ?s)
+            ("/SpectrumEmail/[Gmail]/Trash"     . ?t)
+            ("/SpectrumEmail/[Gmail]/Drafts"    . ?d)
+            ("/SpectrumEmail/[Gmail]/All Mail"  . ?a))))
+
+#+end_src
 * Key Bindings
 ** Global
 *** Use Command key as Meta in OS X.
@@ -889,13 +941,16 @@ When saving .gpg files
     #+END_SRC
 *** Ligature
 #+BEGIN_SRC emacs-lisp
-  (use-package ligature
-    :load-path "~/.emacs.d/ligature.el"
-    :config
-     (ligature-set-ligatures 't '("www"))
-     (ligature-set-ligatures 'prog-mode '("<=" ">=" "||" "&&" ">>" "<<" ":="))
-     (ligature-set-ligatures 'scala-mode '(":::" "::" "==" "===" "!=" ":<" ":>" "=>" "<-"))
-     (ligature-set-ligatures '(typescript-mode web-mode) '("!==" "===" "=>"))
-  )
+    (use-package ligature
+      :load-path "~/.dotfiles/emacs/ligature/"
+      :config
+      (message "executing ligature config")
+      (ligature-set-ligatures 't '("www"))
+      (ligature-set-ligatures 'prog-mode '("<=" ">=" "||" "&&" ">>" "<<" ":="))
+      (ligature-set-ligatures 'scala-mode '(":::" "::" "==" "===" "!=" ":<" ":>" "=>" "<-"))
+      (ligature-set-ligatures '(typescript-mode web-mode) '("!==" "===" "=>"))
+      (global-ligature-mode t)
+      )
+  ;; Invoke M-x all-the-icons-install-fonts if you are seeing funny characters on the modeline
 #+END_SRC
 
