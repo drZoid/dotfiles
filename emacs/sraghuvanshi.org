@@ -101,7 +101,15 @@ Don't wrap the lines around when using SQL mode. This helps in reading output wi
           (lambda ()
             (toggle-truncate-lines t)))
    #+END_SRC
- 
+** REST client
+#+begin_src emacs-lisp
+   (use-package restclient
+     :ensure t
+   )
+   (use-package ob-restclient
+     :ensure t
+   )
+#+end_src
 ** Auto package update - This seems to break stuff more often than get new features for me.
  #+BEGIN_SRC emacs-lisp
    ;; (use-package auto-package-update
@@ -140,17 +148,18 @@ Don't wrap the lines around when using SQL mode. This helps in reading output wi
          company-idle-delay 0
          company-minimum-prefix-length 1)
        :config
+       (unbind-key "C-h" company-active-map);; C-h deletes left char like in evil insert mode
        (setq company-backends '(company-capf
-                                                     company-keywords
-                                                     company-semantic
-                                                     company-files
-                                                     company-etags
-                                                     company-elisp
-                                                     company-jedi
-                                                     company-cmake
-                                                     company-yasnippet
-                                                     company-dabbrev
-                                                     company-ispell))
+                                company-keywords
+                                company-semantic
+                                company-files
+                                company-etags
+                                company-elisp
+                                company-jedi
+                                company-cmake
+                                company-yasnippet
+                                company-dabbrev
+                                company-ispell))
        ;; TODO: remove this if not needed
        ;;disables TAB in company-mode, freeing it for yasnippet
        ;;(define-key company-active-map [tab] nil)
@@ -228,7 +237,7 @@ Don't wrap the lines around when using SQL mode. This helps in reading output wi
       :ensure t
       :pin melpa
       :config
-        (load-theme 'solarized-wombat-dark t)
+        (load-theme 'solarized-selenized-black t)
     )
   #+END_SRC
 ** Shell auto-complete
@@ -286,30 +295,85 @@ Don't wrap the lines around when using SQL mode. This helps in reading output wi
      ;;:init
     )
   #+END_SRC
-** CTAGS - TODO - this is probably useless now
-  #+BEGIN_SRC emacs-lisp
-    ;; (use-package etags-select
-    ;;  :commands etags-select-find-tag)
-  #+END_SRC
-** Helm
-  #+BEGIN_SRC emacs-lisp
-  (use-package helm
-    :diminish
-    :ensure t
-    :pin melpa
-    :demand
-    :commands helm-imenu
+** Completion Framework using Vertico, Consult and Embark
+*** Minibuffer backward kill
+#+begin_src emacs-lisp
+(defun sr/minibuffer-backward-kill (arg)
+  "When minibuffer is completing a file name delete up to parent
+folder, otherwise delete a word"
+  (interactive "p")
+  (if minibuffer-completing-file-name
+      ;; Borrowed from https://github.com/raxod502/selectrum/issues/498#issuecomment-803283608
+      (if (string-match-p "/." (minibuffer-contents))
+          (zap-up-to-char (- arg) ?/)
+        (delete-minibuffer-contents))
+      (backward-kill-word arg)))
+#+end_src
+*** Vertico
+#+begin_src emacs-lisp
+(use-package vertico
+  :custom
+  (vertico-cycle t)
+  :bind (:map vertico-map
+        ("C-j" . vertico-next)
+        ("C-k" . vertico-previous)
+        ("C-f" . vertico-exit)
+        :map minibuffer-local-map
+        ("M-h" . sr/minibuffer-backward-kill))
+  :custom-face
+  (vertico-current ((t (:background "#3a3f5a"))))
+  :init
+  (vertico-mode))
+#+end_src
+*** Orderless
+#+begin_src emacs-lisp
+  (use-package orderless
+    :init
+    (setq completion-styles '(orderless)
+          completion-category-defaults nil
+          completion-category-overrides '((file (styles . (partial-completion))))))
+#+end_src
+*** Consult
+#+begin_src emacs-lisp
+(defun sr/get-project-root ()
+  (when (fboundp 'projectile-project-root)
+    (projectile-project-root)))
+#+end_src
+#+begin_src emacs-lisp
+(use-package consult
+  ;;:straight t
+  :demand t
+  :bind (("C-s" . consult-line) ;; TODO: what does this do?
+         ("C-x C-j" . consult-imenu)
+         )
+  :custom
+  (consult-project-root-function #'sr/get-project-root)
+  (completion-in-region-function #'consult-completion-in-region)
+  )
+#+end_src
+*** Marginelia
+#+begin_src emacs-lisp
+  (use-package marginalia
+    :after vertico
+    :custom
+    (marginalia-annotators '(marginalia-annotators-heavy marginalia-annotators-light nil))
+    :init
+    (marginalia-mode))
+#+end_src
+*** Embark
+#+begin_src emacs-lisp
+  (use-package embark
+    :bind (("C-S-a" . embark-act)
+           :map minibuffer-local-map
+           ("C-d" . embark-act))
     :config
-      (progn 
-        (global-set-key (kbd "M-x") 'helm-M-x)
-        (message "running helm config")
-        (global-set-key (kbd "C-x b") 'helm-mini)
-        (global-set-key (kbd "C-x C-b") 'helm-mini)
-        (global-set-key (kbd "C-x C-f") 'helm-find-files)
-        (global-set-key (kbd "C-x C-j") 'helm-imenu)
-        (global-set-key (kbd "C-x C-m") 'helm-M-x)
-        (helm-mode 1)))
-  #+END_SRC
+    ;; Show Embark actions via which-key
+    (setq embark-action-indicator
+          (lambda (map)
+            (which-key--show-keymap "Embark" map nil nil 'no-paging)
+            #'which-key--hide-popup-ignore-command)
+          embark-become-indicator embark-action-indicator))
+#+end_src
 ** Projectile
   #+BEGIN_SRC emacs-lisp
     (use-package projectile
@@ -321,32 +385,17 @@ Don't wrap the lines around when using SQL mode. This helps in reading output wi
         (setq projectile-tags-file-name ".tags")
       :bind-keymap
         ("C-c p" . projectile-command-map)
-        ("s-p" . projectile-command-map)
-      ;; :bind (
-      ;;   ("s-f" . projectile-find-file)
-      ;;   ("C-c pf" . projectile-find-file)
-      ;;   ("C-c psg". projectile-grep)
-      ;;   ("s-F" . projectile-grep)
-      ;;   ("C-c pp" . projectile-switch-project))
-     )
-  #+END_SRC
-*** Projectile-Helm
-  #+BEGIN_SRC emacs-lisp
-  (use-package helm-projectile
-    :after projectile helm
-    :pin melpa
-    :config
+      :config
       (projectile-global-mode)
-      (setq projectile-completion-system 'helm)
-      (helm-projectile-on))
+     )
   #+END_SRC
 ** TODO: unnecessary Browse kill ring
   #+BEGIN_SRC emacs-lisp
-  (use-package browse-kill-ring
-    :ensure t
-    :pin melpa
-    :bind
-      ("M-y" . browse-kill-ring))
+    ;; (use-package browse-kill-ring
+    ;;   :ensure t
+    ;;   :pin melpa
+    ;;   :bind
+    ;;     ("M-y" . browse-kill-ring))
   #+END_SRC
 
 ** Eslint fix
@@ -371,7 +420,7 @@ Don't wrap the lines around when using SQL mode. This helps in reading output wi
      (define-key evil-insert-state-map (kbd "C-l") 'evil-delete-char)
      (evil-global-set-key 'motion "j" 'evil-next-visual-line)
      (evil-global-set-key 'motion "k" 'evil-previous-visual-line)
-     (setq evil-want-minibuffer t)
+     ;;(setq evil-want-minibuffer 0)
    )
 
    (use-package evil-collection
@@ -443,21 +492,30 @@ Don't wrap the lines around when using SQL mode. This helps in reading output wi
    #+end_src
 *** org basic config
     #+begin_src emacs-lisp
-                  (defun efs/org-mode-setup ()
-                    (org-indent-mode)
-                    ;;(variable-pitch-mode 1)
-                    (visual-line-mode 1))
+      (defun efs/org-mode-setup ()
+        (org-indent-mode)
+        ;;(variable-pitch-mode 1)
+        (visual-line-mode 1))
 
-                 (setq org-list-indent-offset 2)
-                 (use-package org
-                   :pin org
-                   :hook (org-mode . efs/org-mode-setup)
-                   :config
-                   (setq org-ellipsis " ▾")
-                   (setq org-agenda-files '("~/orgFiles/agenda/Tasks.org" "~/orgFiles/agenda/HomeTasks.org"))
-                   (setq org-agenda-start-with-log-mode t)
-                   (setq org-log-done 'time)
-                   (setq org-log-into-drawer t)
+      (setq org-list-indent-offset 2)
+      (use-package org
+        :pin org
+        :hook (org-mode . efs/org-mode-setup)
+        :config
+        (org-babel-do-load-languages
+        'org-babel-load-languages
+        '((restclient . t)))
+        (setq org-ellipsis " ▾")
+        (setq org-agenda-files '("~/orgFiles/agenda/Tasks.org" "~/orgFiles/agenda/HomeTasks.org"))
+        (setq org-agenda-start-with-log-mode t)
+        (setq org-log-done 'time)
+        (setq org-log-into-drawer t)
+        ;; src block indentation / editing / syntax highlighting
+        (setq org-src-fontify-natively t
+          org-src-window-setup 'current-window ;; edit in current window
+          org-src-strip-leading-and-trailing-blank-lines t
+          org-src-preserve-indentation t ;; do not put two spaces on the left
+          org-src-tab-acts-natively t)
       )
     #+end_src
 *** org to documents exporter
@@ -512,10 +570,6 @@ Don't wrap the lines around when using SQL mode. This helps in reading output wi
       ("C-x t B"   . treemacs-bookmark)
       ("C-x t C-t" . treemacs-find-file)
       ("C-x t M-t" . treemacs-find-tag)))
-
-   ;; (:map global-map
-   ;;       (f8        . treemacs-add-and-display-current-project)
-   ;;("C-c tf" . treemacs-find-file)))
   #+END_SRC
 *** Treemacs projectile
   #+BEGIN_SRC emacs-lisp
@@ -530,22 +584,6 @@ Don't wrap the lines around when using SQL mode. This helps in reading output wi
    :ensure t)
  #+END_SRC
 
-** TODO: not needed anymore Regex Sanity (Visual regexp)
-  #+BEGIN_SRC emacs-lisp
-    ;; (use-package visual-regexp
-    ;;   :demand
-    ;;   :ensure t
-    ;;   :pin melpa
-    ;;   :bind (
-    ;;    ("C-c r" . 'vr/replace)
-    ;;    ("C-c q" . 'vr/query-replace)
-    ;;   ))
-    ;; (use-package visual-regexp-steroids
-    ;;   :demand
-    ;;   :ensure t
-    ;;   :pin melpa
-    ;;   :after visual-regexp)
-  #+END_SRC
 ** Languages
 *** Javascript
  #+BEGIN_SRC emacs-lisp
@@ -943,6 +981,7 @@ When saving .gpg files
 #+BEGIN_SRC emacs-lisp
     (use-package ligature
       :load-path "~/.dotfiles/emacs/ligature/"
+      :demand t
       :config
       (message "executing ligature config")
       (ligature-set-ligatures 't '("www"))
@@ -953,4 +992,27 @@ When saving .gpg files
       )
   ;; Invoke M-x all-the-icons-install-fonts if you are seeing funny characters on the modeline
 #+END_SRC
+*** Better help
+#+begin_src emacs-lisp
+  (use-package help-mode+
+        :load-path "~/.dotfiles/emacs/help-plus/"
+        :demand t
+        )
+  (use-package help-fns+
+        :load-path "~/.dotfiles/emacs/help-plus/"
+        :demand t
+        )
+  (use-package help+
+        :load-path "~/.dotfiles/emacs/help-plus/"
+        :demand t
+        )
+  (use-package help+
+        :load-path "~/.dotfiles/emacs/help-plus/"
+        :demand t
+        )
+  (use-package help-macro+
+        :load-path "~/.dotfiles/emacs/help-plus/"
+        :demand t
+        )
+#+end_src
 
