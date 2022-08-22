@@ -149,21 +149,7 @@ Don't wrap the lines around when using SQL mode. This helps in reading output wi
          company-minimum-prefix-length 1)
        :config
        (unbind-key "C-h" company-active-map);; C-h deletes left char like in evil insert mode
-       (setq company-backends '(company-capf
-                                company-keywords
-                                company-semantic
-                                company-files
-                                company-etags
-                                company-elisp
-                                company-jedi
-                                company-cmake
-                                company-yasnippet
-                                company-dabbrev
-                                company-ispell))
-       ;; TODO: remove this if not needed
-       ;;disables TAB in company-mode, freeing it for yasnippet
-       ;;(define-key company-active-map [tab] nil)
-       ;;(define-key company-active-map (kbd "TAB") nil)
+       (setq company-backends '((company-capf :with company-dabbrev-code  company-yasnippet company-ispell :separate)))
      )
    #+END_SRC
 
@@ -176,6 +162,8 @@ Don't wrap the lines around when using SQL mode. This helps in reading output wi
      :config 
        (require 'yasnippet-snippets)
        (yas-reload-all)
+       (define-key yas-minor-mode-map [(tab)] nil)
+       (define-key yas-minor-mode-map (kbd "TAB") nil)
      :bind (("C-<tab>" . yas-expand))
    )
    (use-package yasnippet-snippets
@@ -226,31 +214,48 @@ Don't wrap the lines around when using SQL mode. This helps in reading output wi
     (use-package color-theme-sanityinc-tomorrow
      :ensure t
      :pin melpa
-     ;; :config
-     ;;   (load-theme 'sanityinc-tomorrow-day t)
+     ;;:config
+       ;;(load-theme 'sanityinc-tomorrow-bright t) 
     )
     ;; package for some themes that are good eg Odersky
     (use-package sublime-themes
       :ensure t
-      :pin melpa)
+      :pin melpa
+      :config
+         (load-theme 'modus-vivendi t)
+         ;;(load-theme 'odersky t)
+)
     (use-package solarized-theme
       :ensure t
       :pin melpa
-      :config
-        (load-theme 'solarized-selenized-black t)
+      ;; :config
+      ;;    (load-theme 'solarized-selenized-white t)
     )
   #+END_SRC
+** Terminal (vterm)
+#+begin_src emacs-lisp
+(use-package vterm)
+
+(add-hook 'vterm-mode-hook (lambda ()
+  (message "executing vterm hook")
+  (evil-define-key 'insert vterm-mode-map (kbd "C-h") 'vterm-send-backspace)
+  (evil-define-key 'insert vterm-mode-map (kbd "C-l") 'vterm-send-delete)
+))
+
+#+end_src
 ** Shell auto-complete
 #+begin_src emacs-lisp
-;; TODO: fix native completion
-    (use-package native-complete
-      :ensure t
-      :demand t
-      :pin melpa
-      :config
-      (message "native complete config")
-      (native-complete-setup-bash)
-    )
+;; TODO: fix native completion (UPDATE: Unnecessary for now because we are trying to get vterm to work
+    ;; (use-package native-complete
+    ;;   :ensure t
+    ;;   :demand t
+    ;;   :after company
+    ;;   :pin melpa
+    ;;   :config
+    ;;   (message "native complete config")
+    ;;   (native-complete-setup-bash)
+    ;;   (add-to-list 'company-backends 'company-native-complete)
+    ;; )
   ;; (add-hook 'shell-mode-hook
   ;;   (lambda ()
   ;;      (
@@ -289,10 +294,10 @@ Don't wrap the lines around when using SQL mode. This helps in reading output wi
           sp-pair
         :init
         (setq sp-interactive-dwim t)
-        :config
-        (require 'smartparens-config)
-        (sp-use-smartparens-bindings)
-     ;;:init
+        ;; :config
+        ;; (message "running smartparens config")
+        ;; (require 'smartparens-config)
+        ;; (sp-use-smartparens-bindings)
     )
   #+END_SRC
 ** Completion Framework using Vertico, Consult and Embark
@@ -318,18 +323,58 @@ folder, otherwise delete a word"
         ("C-j" . vertico-next)
         ("C-k" . vertico-previous)
         ("C-f" . vertico-exit)
+        ("M-i" . vertico-quick-insert)
+        ("C-i" . vertico-quick-exit)
+        ("<tab>" . vertico-insert)
+        ("M-G" . vertico-multiform-grid)
+        ("M-R" . vertico-multiform-reverse)
+        ("M-U" . vertico-multiform-unobtrusive)
         :map minibuffer-local-map
-        ("M-h" . sr/minibuffer-backward-kill))
-  :custom-face
-  (vertico-current ((t (:background "#3a3f5a"))))
+        ("M-h" . sr/minibuffer-backward-kill)
+        ;; ordering is reversed in reverse map therefore C-j and C-k need to be swapped. buggy because vertico-reverse-map is void sometimes when initializing emacs
+        ;; :map vertico-reverse-map 
+        ;; ("C-j" . vertico-previous)
+        ;; ("C-k" . vertico-next)
+  )
   :init
-  (vertico-mode))
+  (vertico-mode)
+  :config
+  ;;(unbind-key "[?\\t]" vertico-map);; C-h deletes left char like in evil insert mode
+  (vertico-multiform-mode)
+  (setq vertico-multiform-categories
+    '((file grid reverse)
+      (consult-location buffer)
+      (consult-git-grep buffer)
+      (consult-grep buffer)
+      (consult-line buffer)
+      (minor-mode reverse)
+      (imenu buffer)
+      (t reverse)
+      ))
+  (setq vertico-multiform-commands
+    '(
+      ;; (projectile-switch-project reverse)
+      ;; (projectile-find-file reverse)
+      (switch-to-buffer reverse)
+      ;; (execute-extended-command reverse)
+      ))
+  ;; This should ideally be 
+  ;; ordering is reversed in reverse map therefore C-j and C-k need to be swapped
+  (add-hook 'vertico-reverse-mode-hook (lambda()
+     (define-key vertico-reverse-map (kbd "C-j") 'vertico-previous)
+     (define-key vertico-reverse-map (kbd "C-k") 'vertico-next)))
+)
+
+  ;; some emacs settings relevant to completions
+  (setq read-file-name-completion-ignore-case t
+      read-buffer-completion-ignore-case t
+      completion-ignore-case nil)
 #+end_src
 *** Orderless
 #+begin_src emacs-lisp
   (use-package orderless
     :init
-    (setq completion-styles '(orderless)
+    (setq completion-styles '(substring orderless)
           completion-category-defaults nil
           completion-category-overrides '((file (styles . (partial-completion))))))
 #+end_src
@@ -341,11 +386,14 @@ folder, otherwise delete a word"
 #+end_src
 #+begin_src emacs-lisp
 (use-package consult
-  ;;:straight t
+  :after projectile
   :demand t
-  :bind (("C-s" . consult-line) ;; TODO: what does this do?
+  :bind (("C-s" . consult-line) 
          ("C-x C-j" . consult-imenu)
          )
+  :config
+    (bind-key "s g" 'consult-git-grep projectile-command-map) ;; bind projectile-grep keybinding to consult grep
+;; TODO: evil insert digraph is bound to C-k. it causes problems when looking at grep results
   :custom
   (consult-project-root-function #'sr/get-project-root)
   (completion-in-region-function #'consult-completion-in-region)
@@ -389,15 +437,6 @@ folder, otherwise delete a word"
       (projectile-global-mode)
      )
   #+END_SRC
-** TODO: unnecessary Browse kill ring
-  #+BEGIN_SRC emacs-lisp
-    ;; (use-package browse-kill-ring
-    ;;   :ensure t
-    ;;   :pin melpa
-    ;;   :bind
-    ;;     ("M-y" . browse-kill-ring))
-  #+END_SRC
-
 ** Eslint fix
   This package runs eslint --fix. When used with the after save hook. It automatically lints files.
   #+BEGIN_SRC emacs-lisp
@@ -415,12 +454,17 @@ folder, otherwise delete a word"
      (setq evil-want-keybinding nil)
      :config
      (evil-mode 1)
-     (define-key evil-insert-state-map (kbd "C-g") 'evil-normal-state)
-     (define-key evil-insert-state-map (kbd "C-h") 'evil-delete-backward-char-and-join)
-     (define-key evil-insert-state-map (kbd "C-l") 'evil-delete-char)
+     ;;(define-key evil-insert-state-map (kbd "C-g") 'evil-normal-state)
+     ;; (define-key evil-insert-state-map (kbd "C-h") 'evil-delete-backward-char-and-join)
+     ;; (define-key evil-insert-state-map (kbd "C-k") nil)
+     ;; (define-key evil-insert-state-map (kbd "C-l") 'evil-delete-char)
+     (evil-global-set-key 'insert (kbd "C-h") 'evil-delete-backward-char-and-join)
+     (evil-global-set-key 'insert (kbd "C-l") 'evil-delete-char)
+     (evil-global-set-key 'insert (kbd "C-k") nil)
      (evil-global-set-key 'motion "j" 'evil-next-visual-line)
      (evil-global-set-key 'motion "k" 'evil-previous-visual-line)
-     ;;(setq evil-want-minibuffer 0)
+     (setq evil-undo-system 'undo-redo)
+     (setq evil-want-minibuffer 1)
    )
 
    (use-package evil-collection
@@ -428,24 +472,31 @@ folder, otherwise delete a word"
      :after evil
      :config
        (evil-collection-init)
+       ;; C-l is for <del> key but evil-collection unnecessarily binds it to something else
+       (evil-collection-define-key 'insert 'vterm-mode-map (kbd "C-l") nil) 
    )
-   ;; (use-package evil-org
-   ;;   :ensure t
-   ;;   :after org
-   ;;   :config
-   ;;   (add-hook 'org-mode-hook 'evil-org-mode)
-   ;;   (add-hook 'evil-org-mode-hook
-   ;;             (lambda ()
-   ;;               (evil-org-set-key-theme)))
-   ;;   (require 'evil-org-agenda)
-   ;;   (evil-org-agenda-set-keys))
+   (use-package evil-owl
+     :ensure t
+     :after evil
+     :config
+       (setq evil-owl-max-string-length 500)
+       (add-to-list 'display-buffer-alist
+                    '("*evil-owl*"
+                      (display-buffer-in-side-window)
+                      (side . bottom)
+                      (window-height . 0.3)))
+       (evil-owl-mode)
+   )
  #+END_SRC
 *** Evil cleverparens
+Leaving this in here only for movement keys.
  #+BEGIN_SRC emacs-lisp
    (use-package evil-cleverparens
      :after smartparens
      :ensure t
      :pin melpa
+     :init
+     (setq evil-cleverparens-use-additional-bindings nil)
      :config
      (require 'evil-cleverparens-text-objects)
    ) 
@@ -456,12 +507,15 @@ folder, otherwise delete a word"
    (use-package treemacs-evil
      :after treemacs
      :ensure t
-     :pin melpa)
+     :pin melpa
+     :config
+     (define-key global-map (kbd "M-0") 'treemacs)
+)
  #+END_SRC
 ** Org mode
 *** Org font setup
    #+begin_src emacs-lisp
-        (defun efs/org-font-setup ()
+        (defun efs/erg-font-setup ()
           ;; Replace list hyphen with dot
           (font-lock-add-keywords 'org-mode
                                   '(("^ *\\([-]\\) "
@@ -493,15 +547,26 @@ folder, otherwise delete a word"
 *** org basic config
     #+begin_src emacs-lisp
       (defun efs/org-mode-setup ()
+        (smartparens-mode)
         (org-indent-mode)
         ;;(variable-pitch-mode 1)
         (visual-line-mode 1))
+
+      (defun sr/org-agenda-setup ()
+        ;; remove binding for org-agenda-goto-date
+        (define-key org-agenda-mode-map (kbd "j") 'org-agenda-next-line);; j used to be org-agenda-goto-date, I use j for vim like movement and goto date is bound below
+        (define-key org-agenda-mode-map (kbd "J") 'org-agenda-next-item)                                            
+        (define-key org-agenda-mode-map (kbd "k") 'org-agenda-previous-line)                                            
+        (define-key org-agenda-mode-map (kbd "K") 'org-agenda-previous-item)                                            
+        (define-key org-agenda-mode-map (kbd "C-j") 'org-agenda-goto-date)                                            
+      )
 
       (setq org-list-indent-offset 2)
       (use-package org
         :pin org
         :hook (org-mode . efs/org-mode-setup)
         :config
+        (smartparens-mode 1)
         (org-babel-do-load-languages
         'org-babel-load-languages
         '((restclient . t)))
@@ -516,6 +581,13 @@ folder, otherwise delete a word"
           org-src-strip-leading-and-trailing-blank-lines t
           org-src-preserve-indentation t ;; do not put two spaces on the left
           org-src-tab-acts-natively t)
+      )
+
+      ;; org-agenda after load setup
+      (eval-after-load "org-agenda"
+       '(progn
+        (message "running org agenda eval after load")
+        (sr/org-agenda-setup))
       )
     #+end_src
 *** org to documents exporter
@@ -978,18 +1050,28 @@ When saving .gpg files
       (setq load-prefer-newer t)
     #+END_SRC
 *** Ligature
+#+begin_src emacs-lisp
+(use-package fira-code-mode
+  :ensure t
+  :demand t
+ )
+#+end_src
+This method is not working reliably
 #+BEGIN_SRC emacs-lisp
-    (use-package ligature
-      :load-path "~/.dotfiles/emacs/ligature/"
-      :demand t
-      :config
-      (message "executing ligature config")
-      (ligature-set-ligatures 't '("www"))
-      (ligature-set-ligatures 'prog-mode '("<=" ">=" "||" "&&" ">>" "<<" ":="))
-      (ligature-set-ligatures 'scala-mode '(":::" "::" "==" "===" "!=" ":<" ":>" "=>" "<-"))
-      (ligature-set-ligatures '(typescript-mode web-mode) '("!==" "===" "=>"))
-      (global-ligature-mode t)
-      )
+
+    ;; (use-package ligature
+    ;;   :commands ligature-set-ligatures
+    ;;   :load-path "/home/shwetank/.dotfiles/emacs/ligature/"
+    ;;   :demand t
+    ;;   :config
+    ;;   (message "executing ligature config")
+    ;;   (ligature-set-ligatures 't '("www"))
+    ;;   (ligature-set-ligatures 't '("=>"))
+    ;;   (ligature-set-ligatures 'prog-mode '("<=" ">=" "||" "&&" ">>" "<<" ":="))
+    ;;   (ligature-set-ligatures 'scala-mode '(":::" "::" "==" "===" "!=" ":<" ":>" "=>" "<-"))
+    ;;   (ligature-set-ligatures '(typescript-mode web-mode) '("!==" "===" "=>"))
+    ;;   (global-ligature-mode 't)
+    ;;   )
   ;; Invoke M-x all-the-icons-install-fonts if you are seeing funny characters on the modeline
 #+END_SRC
 *** Better help
@@ -1014,5 +1096,9 @@ When saving .gpg files
         :load-path "~/.dotfiles/emacs/help-plus/"
         :demand t
         )
+#+end_src
+** Add org-agenda buffer on startup
+#+begin_src emacs-lisp
+(add-hook 'after-init-hook '(lambda () (org-agenda-list 1)(delete-other-windows)))
 #+end_src
 
