@@ -508,8 +508,6 @@ Leaving this in here only for movement keys.
      :after treemacs
      :ensure t
      :pin melpa
-     :config
-     (define-key global-map (kbd "M-0") 'treemacs)
 )
  #+END_SRC
 ** Org mode
@@ -1096,6 +1094,18 @@ This method is not working reliably
         :load-path "~/.dotfiles/emacs/help-plus/"
         :demand t
         )
+#+end_src
+*** Zooming
+#+begin_src emacs-lisp
+(use-package zoom-frm
+   :load-path "~/.dotfiles/emacs/font-zooming/"
+   :demand t
+   :config
+   (define-key ctl-x-map [(control ?+)] 'zoom-in/out)
+   (define-key ctl-x-map [(control ?-)] 'zoom-in/out)
+   (define-key ctl-x-map [(control ?=)] 'zoom-in/out)
+   (define-key ctl-x-map [(control ?0)] 'zoom-in/out)
+)
 #+end_src
 ** Add org-agenda buffer on startup
 #+begin_src emacs-lisp
