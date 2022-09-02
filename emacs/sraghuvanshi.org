@@ -1,36 +1,135 @@
 #+STARTUP: overview
-* Fundamental Libraries 
-  These libraries and settings are loaded early so that I can depend
-  on them below.
-** Libraries
+* Emacs Settings
+** Package management
    #+BEGIN_SRC emacs-lisp
      (require 'use-package)
      (require 'bind-key)
      (setq use-package-always-ensure t)
    #+END_SRC
-** Doom modeline - Better modeline
-*** All the icons
+
+** Font setup
+#+begin_src emacs-lisp
+  (set-face-attribute 'default nil :font "Fira Code Retina" :weight 'light :height 140)
+  (set-face-attribute 'fixed-pitch nil :font "Fira Code Retina" :weight 'light :height 140)
+  (set-face-attribute 'variable-pitch nil :font "Iosevka Aile" :weight 'light :height 125)
+#+end_src
+** Remove UI cruft
+*** Remove Scroll bar, tool bar, menu bar etc
+#+BEGIN_SRC emacs-lisp
+  (setq inhibit-startup-message t)
+  (scroll-bar-mode -1) ; disable visual scroll bar
+  (tool-bar-mode -1) ; disable the toolbar
+  (tooltip-mode -1) ; disable tooltips
+  (set-fringe-mode 10) ; Some breathing room
+  (menu-bar-mode -1) ; no menu bar
+#+END_SRC
+*** Don't ring the bell
+#+begin_src emacs-lisp
+(setq ring-bell-function 'ignore)
+#+end_src
+*** Store customize variables in dedicated file outside configuration.
+    #+BEGIN_SRC emacs-lisp
+      (setq custom-file
+            (expand-file-name (locate-user-emacs-file "custom-settings.el")))
+
+      (when (file-exists-p custom-file)
+        (load custom-file t))
+    #+END_SRC
+*** Don't load outdated byte code.
+    #+BEGIN_SRC emacs-lisp
+      (setq load-prefer-newer t)
+    #+END_SRC
+** UI enhancements (ligatures, help system, zooming system)
+*** Ligature
+#+BEGIN_SRC emacs-lisp
+(use-package ligature
+  :commands ligature-set-ligatures
+  :load-path "/home/shwetank/.dotfiles/emacs/ligature/"
+  :demand t
+  :config
+  (message "executing ligature config")
+  (setq ligature-composition-table nil)
+  (ligature-set-ligatures 't '("www"))
+  (ligature-set-ligatures 'scala-mode '("&&" "||" ":::" "::" "==" "===" "!=" "++" ":<" ":>" "=>" "<-"))
+  (ligature-set-ligatures '(typescript-mode web-mode) '("&&" "||" "==" "===" "!==" "=>" ))
+  ;; following works. just a POC using regular expressions
+  ;; (ligature-set-ligatures 'vterm-mode '(("=" (rx (+ "=") (? (| ">" "<")))) ("[" (rx (+ (| "." "#")) (+ "]")))))
+  (global-ligature-mode t)
+)
+#+END_SRC
+
+#+RESULTS:
+: t
+
+*** Better help
+#+begin_src emacs-lisp
+  (use-package help-mode+
+        :load-path "~/.dotfiles/emacs/help-plus/"
+        :demand t
+        )
+  (use-package help-fns+
+        :load-path "~/.dotfiles/emacs/help-plus/"
+        :demand t
+        )
+  (use-package help+
+        :load-path "~/.dotfiles/emacs/help-plus/"
+        :demand t
+        )
+  (use-package help+
+        :load-path "~/.dotfiles/emacs/help-plus/"
+        :demand t
+        )
+  (use-package help-macro+
+        :load-path "~/.dotfiles/emacs/help-plus/"
+        :demand t
+        )
+#+end_src
+*** Which key
+   #+begin_src emacs-lisp
+     (use-package which-key
+       :init (which-key-mode)
+       :config
+       (setq which-key-idle-delay 1)
+     )
+   #+end_src
+**** Zooming
+#+begin_src emacs-lisp
+(use-package zoom-frm
+   :load-path "~/.dotfiles/emacs/font-zooming/"
+   :demand t
+   :config
+   (define-key ctl-x-map [(control ?+)] 'zoom-in/out)
+   (define-key ctl-x-map [(control ?-)] 'zoom-in/out)
+   (define-key ctl-x-map [(control ?=)] 'zoom-in/out)
+   (define-key ctl-x-map [(control ?0)] 'zoom-in/out)
+)
+#+end_src
+**** Doom modeline - Better modeline
+***** All the icons
     Do on fresh install - make sure fonts from 'all the fonts' are installed, doom-modeline needs them to show stuff correctly
     Doom mode line needs this package
    #+BEGIN_SRC emacs-lisp 
-     (use-package all-the-icons)
+   (use-package all-the-icons)
+   ;; Invoke M-x all-the-icons-install-fonts if you are seeing funny characters on the modeline
    #+END_SRC
-*** Doom modeline - the package itself
+***** Doom modeline - the package itself
      #+BEGIN_SRC emacs-lisp
        (use-package doom-modeline
          :ensure t
+         :demand t
          :init
          (doom-modeline-mode 1)
          :config
          (setq doom-modeline-unicode-fallback nil)
          :custom (
-           (doom-modeline-height 15))
+           (set-face-attribute 'mode-line nil :family "Iosevka Aile" :height 150)
+           (set-face-attribute 'mode-line-inactive nil :family "Iosevka Aile" :height 150)
+           (setq doom-modeline-height 15))
        )
 
-       ;; (set-face-attribute 'mode-line nil :family "Noto Sans" :height 100)
-       ;; (set-face-attribute 'mode-line-inactive nil :family "Noto Sans" :height 100)
    #+END_SRC
-** Rainbow delimiters
+
+**** Rainbow delimiters
    This package makes sure that different braces, parantheses are of different colors.
    Makes it easy to spot matching pairs
    #+BEGIN_SRC emacs-lisp
@@ -39,14 +138,14 @@
      :hook (prog-mode . rainbow-delimiters-mode)
    )
    #+END_SRC
-** Which key
-   #+begin_src emacs-lisp
-     (use-package which-key
-       :init (which-key-mode)
-       :config
-       (setq which-key-idle-delay 1)
-     )
-   #+end_src
+** Add org-agenda buffer on startup
+#+begin_src emacs-lisp
+(add-hook 'after-init-hook '(lambda () (org-agenda-list 1)(delete-other-windows)))
+#+end_src
+
+* Libraries 
+  These libraries and settings are loaded early so that I can depend
+  on them below.
 ** Backup Files
    #+BEGIN_SRC emacs-lisp
      (setq backup-directory-alist `(("." . "~/.saves")))
@@ -66,7 +165,7 @@
 ** Tab sanity
     #+BEGIN_SRC emacs-lisp
       (setq-default indent-tabs-mode nil)
-      (setq-default tab-width 4)
+      (setq-default tab-width 2)
     #+END_SRC
 ** Indicate buffer boundaries in the left fringe.
     #+BEGIN_SRC emacs-lisp
@@ -210,6 +309,7 @@ Don't wrap the lines around when using SQL mode. This helps in reading output wi
     )
   #+END_SRC
 ** Theme
+*** Sanity Inc
   #+BEGIN_SRC emacs-lisp
     (use-package color-theme-sanityinc-tomorrow
      :ensure t
@@ -217,21 +317,30 @@ Don't wrap the lines around when using SQL mode. This helps in reading output wi
      ;;:config
        ;;(load-theme 'sanityinc-tomorrow-bright t) 
     )
-    ;; package for some themes that are good eg Odersky
-    (use-package sublime-themes
-      :ensure t
-      :pin melpa
-      :config
-         (load-theme 'modus-vivendi t)
-         ;;(load-theme 'odersky t)
-)
-    (use-package solarized-theme
-      :ensure t
-      :pin melpa
-      ;; :config
-      ;;    (load-theme 'solarized-selenized-white t)
-    )
   #+END_SRC
+*** Sublime themes
+#+begin_src emacs-lisp
+  (use-package sublime-themes
+    :ensure t
+    :pin melpa
+    ;; :config
+       ;;(load-theme 'odersky t)
+  )
+#+end_src
+*** Solarized themes
+#+begin_src emacs-lisp
+(use-package solarized-theme
+  :ensure t
+  :pin melpa
+  ;; :config
+  ;;    (load-theme 'solarized-selenized-white t)
+)
+#+end_src
+*** Modus themes
+#+begin_src emacs-lisp
+(load-theme 'modus-vivendi t)
+#+end_src
+
 ** Terminal (vterm)
 #+begin_src emacs-lisp
 (use-package vterm)
@@ -513,12 +622,8 @@ Leaving this in here only for movement keys.
 ** Org mode
 *** Org font setup
    #+begin_src emacs-lisp
-        (defun efs/erg-font-setup ()
-          ;; Replace list hyphen with dot
-          (font-lock-add-keywords 'org-mode
-                                  '(("^ *\\([-]\\) "
-                                     (0 (prog1 () (compose-region (match-beginning 1) (match-end 1) "•"))))))
-
+        (defun sr/org-font-setup ()
+          (require 'org-faces)
           ;; Set faces for heading levels
           (dolist (face '((org-level-1 . 1.2)
                           (org-level-2 . 1.1)
@@ -528,26 +633,29 @@ Leaving this in here only for movement keys.
                           (org-level-6 . 1.1)
                           (org-level-7 . 1.1)
                           (org-level-8 . 1.1)))
-            (set-face-attribute (car face) nil :font "Cantarell" :weight 'regular :height (cdr face)))
+          (set-face-attribute (car face) nil :font "Iosevka Aile" :weight 'regular :height (cdr face)))
+          (set-face-attribute 'org-document-title nil :font "Iosevka Aile" :weight 'bold :height 1.3) 
 
           ;; Ensure that anything that should be fixed-pitch in Org files appears that way
-          ;; (set-face-attribute 'org-block nil    :foreground nil :inherit 'fixed-pitch)
-          ;; (set-face-attribute 'org-table nil    :inherit 'fixed-pitch)
-          ;; (set-face-attribute 'org-formula nil  :inherit 'fixed-pitch)
-          ;; (set-face-attribute 'org-code nil     :inherit '(shadow fixed-pitch))
-          ;; (set-face-attribute 'org-table nil    :inherit '(shadow fixed-pitch))
-          ;; (set-face-attribute 'org-verbatim nil :inherit '(shadow fixed-pitch))
-          ;; (set-face-attribute 'org-special-keyword nil :inherit '(font-lock-comment-face fixed-pitch))
-          ;; (set-face-attribute 'org-meta-line nil :inherit '(font-lock-comment-face fixed-pitch))
-          ;; (set-face-attribute 'org-checkbox nil  :inherit 'fixed-pitch)
+          (set-face-attribute 'org-block nil    :foreground nil :inherit 'fixed-pitch)
+          (set-face-attribute 'org-table nil    :inherit 'fixed-pitch)
+          (set-face-attribute 'org-formula nil  :inherit 'fixed-pitch)
+          (set-face-attribute 'org-code nil     :inherit '(shadow fixed-pitch))
+          (set-face-attribute 'org-table nil    :inherit '(shadow fixed-pitch))
+          (set-face-attribute 'org-verbatim nil :inherit '(shadow fixed-pitch))
+          (set-face-attribute 'org-special-keyword nil :inherit '(font-lock-comment-face fixed-pitch))
+          (set-face-attribute 'org-meta-line nil :inherit '(font-lock-comment-face fixed-pitch))
+          (set-face-attribute 'org-checkbox nil  :inherit 'fixed-pitch)
      )
    #+end_src
 *** org basic config
     #+begin_src emacs-lisp
       (defun efs/org-mode-setup ()
+        (display-line-numbers-mode 0)
         (smartparens-mode)
         (org-indent-mode)
-        ;;(variable-pitch-mode 1)
+        (sr/org-font-setup)
+        (variable-pitch-mode 1)
         (visual-line-mode 1))
 
       (defun sr/org-agenda-setup ()
@@ -605,6 +713,72 @@ Leaving this in here only for movement keys.
       (org-bullets-bullet-list '("◉" "○" "●" "○" "●" "○" "●")))
     #+end_src
     
+*** Presentations in org mode with org-present
+**** Visual fill column
+This package helps center the text like it should be in a presentation
+#+begin_src emacs-lisp
+(use-package visual-fill-column)
+#+end_src
+
+#+begin_src emacs-lisp
+
+  
+#+end_src
+**** org-present
+#+begin_src emacs-lisp
+(use-package org-present
+  :pin nongnu
+  :ensure t
+  :config
+  (evil-define-key 'normal org-present-mode-keymap (kbd "gg") 'evil-goto-first-line)
+  (evil-define-key 'normal org-present-mode-keymap (kbd "j") 'evil-next-line)
+  (evil-define-key 'normal org-present-mode-keymap (kbd "k") 'evil-previous-line)
+  (evil-define-key 'normal org-present-mode-keymap (kbd "r") 'evil-replace) ;; restore evil behavior - org-present maps r to read-only
+  (evil-define-key 'normal org-present-mode-keymap (kbd "w") 'evil-forward-word-begin);; restore evil behavior - org-present maps w to read-write
+)
+#+end_src
+
+***** hooks
+#+begin_src emacs-lisp
+(defun sr/org-present-start()
+  (set-cursor-color "#2b2828")
+  (setq-local org-image-actual-width nil)
+  (org-present-read-write)
+  (setq-local visual-fill-column-width 90)
+  (setq header-line-format " ");; set a blank header line to create blank space at the top
+  (org-display-inline-images)
+  (blink-cursor-mode 0)
+  (setq-local visual-fill-column-center-text t)
+  (display-line-numbers-mode 0)
+  (setq-local face-remapping-alist '((default (:height 1.5) variable-pitch)
+                                     (header-line (:height 4.0) variable-pitch)
+                                     (org-level-1 (:height 1.6) org-level-1)
+                                     (org-code (:height 1.55) org-code)
+                                     (org-verbatim (:height 1.55) org-verbatim)
+                                     (org-block (:height 1.5) org-block)
+                                     (org-block-begin-line (:height 0.7) org-block-begin-line)
+                                     (org-document-title (:height 1.75))))
+  (visual-fill-column-mode 1)
+  (visual-line-mode t)
+)
+(defun sr/org-present-end()
+  (set-cursor-color "#ffffff")
+  (setq header-line-format nil)
+  (read-only-mode 0)
+  (org-present-read-write)
+  (org-remove-inline-images)
+  (blink-cursor-mode 1)
+  (setq-local face-remapping-alist '((default variable-pitch default)))
+  (visual-fill-column-mode 0)
+  (visual-line-mode 0)
+)
+(add-hook 'org-present-mode-hook 'sr/org-present-start)
+(add-hook 'org-present-mode-quit-hook 'sr/org-present-end)
+#+end_src
+
+#+RESULTS:
+| sr/org-present-end |
+
 ** Treemacs
   #+BEGIN_SRC emacs-lisp
   (use-package treemacs
@@ -653,6 +827,13 @@ Leaving this in here only for movement keys.
    :after treemacs magit
    :ensure t)
  #+END_SRC
+** Language server - Eglot
+#+begin_src emacs-lisp
+(use-package eglot
+  :ensure t
+  :demand t
+)
+#+end_src
 
 ** Languages
 *** Javascript
@@ -666,17 +847,17 @@ Leaving this in here only for movement keys.
                  (message "running js mode hook")
                  (require 'smartparens)
                  (require 'smartparens-config)
-                 (require 'flycheck)
+                 ;; (require 'flycheck)
                  (setq js2-basic-offset 2)
                  (add-hook 'after-save-hook (lambda()
                          (message "running after save hook")
                          (eslint-fix)) nil t)
-                 (smartparens-strict-mode)
+                 (smartparens-mode)
                  (sp-use-smartparens-bindings)
                  (git-gutter-mode)
                  (company-mode)
                  (yas-minor-mode)
-                 (flycheck-mode)
+                 ;; (flycheck-mode)
                  ;; (flycheck-add-next-checker 'lsp 'javascript-eslint 'append)
                  ))
      :ensure t)
@@ -754,10 +935,9 @@ Leaving this in here only for movement keys.
                  (add-hook 'after-save-hook (lambda()
                          (message "running after save hook")
                          (eslint-fix)) nil t)
-                 (smartparens-strict-mode)
+                 (smartparens-mode)
                  (sp-use-smartparens-bindings)
                  (git-gutter-mode)
-                 (ligature-mode)
                  (company-mode)
                  (yas-minor-mode)
                  (lsp)
@@ -775,33 +955,44 @@ Leaving this in here only for movement keys.
 *** Scala
 **** scala mode
   #+BEGIN_SRC emacs-lisp
-    (use-package scala-mode
-     :after git-gutter-fringe smartparens
-     :ensure t
-     :pin melpa
-     :mode "\\.s\\(cala\\|bt\\)$"
-     )
-     (add-hook 'scala-mode-hook
-               (lambda()
-                 (message "running scala mode lambda")
-                 ;; (require 'smartparens)
-                 ;; (require 'smartparens-config)
-                 (smartparens-strict-mode)
-                 ;; (sp-use-smartparens-bindings)
-                 (sp-pair "(" ")" :wrap "C-(")
-                 (sp-pair "{" "}" :wrap "C-{")
-                 (sp-pair "\"" "\"" :wrap "C-\"")
-                 (git-gutter-mode)
-                 (ligature-mode)
-                 (setq lsp-completion-provider :capf)
-                 (company-mode)
-                 (flycheck-mode)
-                 (yas-minor-mode)
-                 (lsp)
-               )
-       )
+  (defun scala-lsp-hook()
+    (message "running scala lsp mode lambda")
+    ;; (require 'smartparens)
+    ;; (require 'smartparens-config)
+    (smartparens-mode)
+    ;; (sp-use-smartparens-bindings)
+    (sp-pair "(" ")" :wrap "C-(")
+    (sp-pair "{" "}" :wrap "C-{")
+    (sp-pair "\"" "\"" :wrap "C-\"")
+    (git-gutter-mode)
+    (ligature-mode)
+    (setq lsp-completion-provider :capf)
+    (company-mode)
+    (flycheck-mode)
+    (yas-minor-mode)
+    (lsp))
 
+(defun scala-eglot-hook()
+   (message "running scala eglot mode lambda")
+   (require 'smartparens)
+   (require 'smartparens-config)
+   (smartparens-mode)
+   (sp-use-smartparens-bindings)
+   (git-gutter-mode)
+   (ligature-mode)
+   (company-mode)
+   (yas-minor-mode)
+   (eglot-ensure)
+  )
+(use-package scala-mode
+  :after git-gutter-fringe smartparens
+  :ensure t
+  :pin melpa
+  :mode "\\.s\\(cala\\|bt\\)$"
+)
+(add-hook 'scala-mode-hook 'scala-eglot-hook)
   #+END_SRC
+
 **** sbt mode
  Enable sbt mode for executing sbt commands
   #+BEGIN_SRC emacs-lisp
@@ -1019,96 +1210,4 @@ When saving .gpg files
     #+BEGIN_SRC emacs-lisp
 (setq epa-pinentry-mode 'loopback)
     #+End_SRC
-
-* Emacs Settings
-** Remove UI cruft
-#+BEGIN_SRC emacs-lisp
-  (setq inhibit-startup-message t)
-  (scroll-bar-mode -1) ; disable visual scroll bar
-  (tool-bar-mode -1) ; disable the toolbar
-  (tooltip-mode -1) ; disable tooltips
-  (set-fringe-mode 10) ; Some breathing room
-  (menu-bar-mode -1) ; no menu bar
-  (set-face-attribute 'default nil :font "Fira Code Retina")
-#+END_SRC
-*** Don't ring the bell
-#+begin_src emacs-lisp
-(setq ring-bell-function 'ignore)
-#+end_src
-*** Don't pollute my config with customize variables.
-    #+BEGIN_SRC emacs-lisp
-      (setq custom-file
-            (expand-file-name (locate-user-emacs-file "custom-settings.el")))
-
-      (when (file-exists-p custom-file)
-        (load custom-file t))
-    #+END_SRC
-*** Don't load outdated byte code.
-    #+BEGIN_SRC emacs-lisp
-      (setq load-prefer-newer t)
-    #+END_SRC
-*** Ligature
-#+begin_src emacs-lisp
-(use-package fira-code-mode
-  :ensure t
-  :demand t
- )
-#+end_src
-This method is not working reliably
-#+BEGIN_SRC emacs-lisp
-
-    ;; (use-package ligature
-    ;;   :commands ligature-set-ligatures
-    ;;   :load-path "/home/shwetank/.dotfiles/emacs/ligature/"
-    ;;   :demand t
-    ;;   :config
-    ;;   (message "executing ligature config")
-    ;;   (ligature-set-ligatures 't '("www"))
-    ;;   (ligature-set-ligatures 't '("=>"))
-    ;;   (ligature-set-ligatures 'prog-mode '("<=" ">=" "||" "&&" ">>" "<<" ":="))
-    ;;   (ligature-set-ligatures 'scala-mode '(":::" "::" "==" "===" "!=" ":<" ":>" "=>" "<-"))
-    ;;   (ligature-set-ligatures '(typescript-mode web-mode) '("!==" "===" "=>"))
-    ;;   (global-ligature-mode 't)
-    ;;   )
-  ;; Invoke M-x all-the-icons-install-fonts if you are seeing funny characters on the modeline
-#+END_SRC
-*** Better help
-#+begin_src emacs-lisp
-  (use-package help-mode+
-        :load-path "~/.dotfiles/emacs/help-plus/"
-        :demand t
-        )
-  (use-package help-fns+
-        :load-path "~/.dotfiles/emacs/help-plus/"
-        :demand t
-        )
-  (use-package help+
-        :load-path "~/.dotfiles/emacs/help-plus/"
-        :demand t
-        )
-  (use-package help+
-        :load-path "~/.dotfiles/emacs/help-plus/"
-        :demand t
-        )
-  (use-package help-macro+
-        :load-path "~/.dotfiles/emacs/help-plus/"
-        :demand t
-        )
-#+end_src
-*** Zooming
-#+begin_src emacs-lisp
-(use-package zoom-frm
-   :load-path "~/.dotfiles/emacs/font-zooming/"
-   :demand t
-   :config
-   (define-key ctl-x-map [(control ?+)] 'zoom-in/out)
-   (define-key ctl-x-map [(control ?-)] 'zoom-in/out)
-   (define-key ctl-x-map [(control ?=)] 'zoom-in/out)
-   (define-key ctl-x-map [(control ?0)] 'zoom-in/out)
-)
-#+end_src
-** Add org-agenda buffer on startup
-#+begin_src emacs-lisp
-(add-hook 'after-init-hook '(lambda () (org-agenda-list 1)(delete-other-windows)))
-#+end_src
 
