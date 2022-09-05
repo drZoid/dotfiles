@@ -248,7 +248,7 @@ Don't wrap the lines around when using SQL mode. This helps in reading output wi
          company-minimum-prefix-length 1)
        :config
        (unbind-key "C-h" company-active-map);; C-h deletes left char like in evil insert mode
-       (setq company-backends '((company-capf :with company-dabbrev-code  company-yasnippet company-ispell :separate)))
+       (setq company-backends '((company-capf :with company-dabbrev-code company-yasnippet company-ispell :separate)))
      )
    #+END_SRC
 
@@ -570,6 +570,8 @@ folder, otherwise delete a word"
      (evil-global-set-key 'insert (kbd "C-h") 'evil-delete-backward-char-and-join)
      (evil-global-set-key 'insert (kbd "C-l") 'evil-delete-char)
      (evil-global-set-key 'insert (kbd "C-k") nil)
+     (evil-global-set-key 'normal (kbd "g r") 'xref-find-references)
+     (evil-global-set-key 'normal (kbd "g d") 'xref-find-definitions) ;; evil-goto-definition does not seem to do anything different
      (evil-global-set-key 'motion "j" 'evil-next-visual-line)
      (evil-global-set-key 'motion "k" 'evil-previous-visual-line)
      (setq evil-undo-system 'undo-redo)
@@ -828,13 +830,51 @@ This package helps center the text like it should be in a presentation
    :ensure t)
  #+END_SRC
 ** Language server - Eglot
+*** eglot mode
 #+begin_src emacs-lisp
 (use-package eglot
   :ensure t
   :demand t
+  :config
+  (define-key eglot-mode-map (kbd "C-c c w") 'eglot-rename)
+  (define-key eglot-mode-map (kbd "C-c o") 'eglot-code-action-organize-imports)
 )
 #+end_src
 
+*** lsp mode
+  #+BEGIN_SRC emacs-lisp
+    (use-package lsp-metals
+      :pin melpa
+      :ensure t
+    )
+
+    (use-package lsp-mode
+      :ensure t
+      :hook  (
+        (lsp-mode . lsp-lens-mode)
+      )
+      :config 
+        (setq lsp-prefer-flymake nil)
+        (add-to-list 'lsp-file-watch-ignored "[/\\\\]\\.containercache\\'")
+        (add-to-list 'lsp-file-watch-ignored "[/\\\\]\\.temp\\'")
+    )
+    (use-package lsp-ui
+      :pin melpa
+      :after lsp-mode
+      :ensure t
+      :config
+      (setq lsp-ui-sideline-show-hover nil)
+      (setq lsp-ui-doc-show-with-cursor t)
+      (setq lsp-ui-doc-delay 0.5)
+      (evil-define-key 'normal lsp-ui-mode-map (kbd "g D") 'lsp-ui-peek-find-implementation)
+      (define-key lsp-ui-mode-map (kbd "C-x C-j") 'lsp-ui-imenu)
+      (define-key lsp-ui-mode-map [remap xref-find-definitions] #'lsp-ui-peek-find-definitions)
+      (define-key lsp-ui-mode-map [remap xref-find-references] #'lsp-ui-peek-find-references)
+      (define-key lsp-ui-peek-mode-map (kbd "j") 'lsp-ui-peek--select-next)
+      (define-key lsp-ui-peek-mode-map (kbd "k") 'lsp-ui-peek--select-prev)
+      (setq lsp-ui-peek-enable t)
+    )
+  #+END_SRC
 ** Languages
 *** Javascript
  #+BEGIN_SRC emacs-lisp
@@ -954,24 +994,26 @@ This package helps center the text like it should be in a presentation
  #+END_SRC
 *** Scala
 **** scala mode
-  #+BEGIN_SRC emacs-lisp
-  (defun scala-lsp-hook()
-    (message "running scala lsp mode lambda")
-    ;; (require 'smartparens)
-    ;; (require 'smartparens-config)
-    (smartparens-mode)
-    ;; (sp-use-smartparens-bindings)
-    (sp-pair "(" ")" :wrap "C-(")
-    (sp-pair "{" "}" :wrap "C-{")
-    (sp-pair "\"" "\"" :wrap "C-\"")
-    (git-gutter-mode)
-    (ligature-mode)
-    (setq lsp-completion-provider :capf)
-    (company-mode)
-    (flycheck-mode)
-    (yas-minor-mode)
-    (lsp))
+#+begin_src emacs-lisp
+(defun scala-lsp-hook()
+  (message "running scala lsp mode lambda")
+  (require 'smartparens)
+  (require 'smartparens-config)
+  (smartparens-mode)
+  (sp-use-smartparens-bindings)
+  ;; (sp-pair "(" ")" :wrap "C-(")
+  ;; (sp-pair "{" "}" :wrap "C-{")
+  ;; (sp-pair "\"" "\"" :wrap "C-\"")
+  (git-gutter-mode)
+  (ligature-mode)
+  (setq-local lsp-completion-provider :capf)
+  (company-mode)
+  (flycheck-mode)
+  (yas-minor-mode)
+  (lsp))
+#+end_src
 
+#+BEGIN_SRC emacs-lisp
 (defun scala-eglot-hook()
    (message "running scala eglot mode lambda")
    (require 'smartparens)
@@ -990,8 +1032,9 @@ This package helps center the text like it should be in a presentation
   :pin melpa
   :mode "\\.s\\(cala\\|bt\\)$"
 )
-(add-hook 'scala-mode-hook 'scala-eglot-hook)
-  #+END_SRC
+(add-hook 'scala-mode-hook 'scala-lsp-hook)
+;; (add-hook 'scala-mode-hook 'scala-eglot-hook)
+#+END_SRC
 
 **** sbt mode
  Enable sbt mode for executing sbt commands
@@ -1009,28 +1052,6 @@ This package helps center the text like it should be in a presentation
      ;; sbt-supershell kills sbt-mode:  https://github.com/hvesalai/emacs-sbt-mode/issues/152
      (setq sbt:program-options '("-Dsbt.supershell=false"))
   )
-  #+END_SRC
-**** lsp mode
-  #+BEGIN_SRC emacs-lisp
-    (use-package lsp-metals
-      :pin melpa
-      :ensure t
-    )
-
-    (use-package lsp-mode
-      :ensure t
-      :hook  (
-        (lsp-mode . lsp-lens-mode)
-      )
-      :config 
-        (setq lsp-prefer-flymake nil)
-        (add-to-list 'lsp-file-watch-ignored "[/\\\\]\\.containercache\\'")
-        (add-to-list 'lsp-file-watch-ignored "[/\\\\]\\.temp\\'")
-    )
-    (use-package lsp-ui
-      :pin melpa
-      :after lsp-mode
-      :ensure t)
   #+END_SRC
 *** Jade / Pug  
   #+BEGIN_SRC emacs-lisp
