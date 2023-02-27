@@ -1,0 +1,41 @@
+diff --git a/langserver/vls.json b/langserver/vls.json
+new file mode 100644
+index 0000000..1874328
+--- /dev/null
++++ b/langserver/vls.json
+@@ -0,0 +1,13 @@
++{
++  "name": "vls",
++  "languageId": "vue2",
++  "command": [
++    "vls"
++  ],
++  "settings": {},
++  "initializationOptions": {
++    "preferences": {
++	  "includeCompletionsForModuleExports": false
++	}
++  }
++}
+diff --git a/multiserver/vls_emmet.json b/multiserver/vls_emmet.json
+new file mode 100644
+index 0000000..7f0e49d
+--- /dev/null
++++ b/multiserver/vls_emmet.json
+@@ -0,0 +1,16 @@
++{
++  "completion": ["vls", "emmet-ls"],
++  "completion_item_resolve": ["vls", "emmet-ls"],
++  "diagnostics": ["vls", "emmet-ls"],
++  "code_action": ["vls", "emmet-ls"],
++  "execute_command": ["vls", "emmet-ls"],
++  "find_define": "vls",
++  "find_implementation": "vls",
++  "find_references": "vls",
++  "formatting": "vls",
++  "hover": "vls",
++  "signature_help": "vls",
++  "prepare_rename": "vls",
++  "rename": "vls",
++  "document_symbol": "vls"
++}
