@@ -1,7 +1,12 @@
 #+STARTUP: overview
 * Emacs Settings
-** Package management
+** Packages
    #+BEGIN_SRC emacs-lisp
+     ;; enable use-ackage
+     ;; add melpa. gnu and nongnu should be enough for most packages
+     (add-to-list 'package-archives '("melpa" . "https://melpa.org/packages/") t)
+     (setq package-enable-at-startup nil)
+     (package-initialize)
      (require 'use-package)
      (require 'bind-key)
      (setq use-package-always-ensure t)
@@ -11,7 +16,10 @@
 #+begin_src emacs-lisp
   (set-face-attribute 'default nil :font "Fira Code Retina" :weight 'light :height 140)
   (set-face-attribute 'fixed-pitch nil :font "Fira Code Retina" :weight 'light :height 140)
-  (set-face-attribute 'variable-pitch nil :font "Iosevka Aile" :weight 'light :height 125)
+  (set-face-attribute 'variable-pitch nil :font "Iosevka Aile" :weight 'light :height 140)
+
+  ;; (set-face-attribute 'default nil :font "Iosevka" :weight 'light :height 180)
+  ;; (set-face-attribute 'fixed-pitch nil :font "Iosevka" :height 140)
 #+end_src
 ** Remove UI cruft
 *** Remove Scroll bar, tool bar, menu bar etc
@@ -41,15 +49,15 @@
     #+END_SRC
 *** Unbind C-j C-k from global-map
 #+begin_src emacs-lisp
-(unbind-key "C-j" global-map);; C-h deletes left char like in evil insert mode
-(unbind-key "C-k" global-map);; C-h deletes left char like in evil insert mode
+;; (unbind-key "C-j" global-map);; C-h deletes left char like in evil insert mode
+;; (unbind-key "C-k" global-map);; C-h deletes left char like in evil insert mode
 #+end_src
 ** UI enhancements (ligatures, help system, zooming system)
 *** Ligature
 #+BEGIN_SRC emacs-lisp
 (use-package ligature
   :commands ligature-set-ligatures
-  :load-path "/home/shwetank/.dotfiles/emacs/ligature/"
+  :load-path "~/dotfiles/emacs/ligature/"
   :demand t
   :config
   (message "executing ligature config")
@@ -69,23 +77,23 @@
 *** Better help
 #+begin_src emacs-lisp
   (use-package help-mode+
-        :load-path "~/.dotfiles/emacs/help-plus/"
+        :load-path "~/dotfiles/emacs/help-plus/"
         :demand t
         )
   (use-package help-fns+
-        :load-path "~/.dotfiles/emacs/help-plus/"
+        :load-path "~/dotfiles/emacs/help-plus/"
         :demand t
         )
   (use-package help+
-        :load-path "~/.dotfiles/emacs/help-plus/"
+        :load-path "~/dotfiles/emacs/help-plus/"
         :demand t
         )
   (use-package help+
-        :load-path "~/.dotfiles/emacs/help-plus/"
+        :load-path "~/dotfiles/emacs/help-plus/"
         :demand t
         )
   (use-package help-macro+
-        :load-path "~/.dotfiles/emacs/help-plus/"
+        :load-path "~/dotfiles/emacs/help-plus/"
         :demand t
         )
 #+end_src
@@ -97,10 +105,10 @@
        (setq which-key-idle-delay 1)
      )
    #+end_src
-**** Zooming
+*** Zooming
 #+begin_src emacs-lisp
 (use-package zoom-frm
-   :load-path "~/.dotfiles/emacs/font-zooming/"
+   :load-path "~/dotfiles/emacs/font-zooming/"
    :demand t
    :config
    (define-key ctl-x-map [(control ?+)] 'zoom-in/out)
@@ -109,15 +117,15 @@
    (define-key ctl-x-map [(control ?0)] 'zoom-in/out)
 )
 #+end_src
-**** Doom modeline - Better modeline
-***** All the icons
+*** Doom modeline - Better modeline
+**** All the icons
     Do on fresh install - make sure fonts from 'all the fonts' are installed, doom-modeline needs them to show stuff correctly
     Doom mode line needs this package
    #+BEGIN_SRC emacs-lisp 
    (use-package all-the-icons)
    ;; Invoke M-x all-the-icons-install-fonts if you are seeing funny characters on the modeline
    #+END_SRC
-***** Doom modeline - the package itself
+**** Doom modeline - the package itself
      #+BEGIN_SRC emacs-lisp
        (use-package doom-modeline
          :ensure t
@@ -134,7 +142,7 @@
 
    #+END_SRC
 
-**** Rainbow delimiters
+*** Rainbow delimiters
    This package makes sure that different braces, parantheses are of different colors.
    Makes it easy to spot matching pairs
    #+BEGIN_SRC emacs-lisp
@@ -143,10 +151,6 @@
      :hook (prog-mode . rainbow-delimiters-mode)
    )
    #+END_SRC
-** Add org-agenda buffer on startup
-#+begin_src emacs-lisp
-(add-hook 'after-init-hook '(lambda () (org-agenda-list 1)(delete-other-windows)))
-#+end_src
 
 * Libraries 
   These libraries and settings are loaded early so that I can depend
@@ -256,20 +260,27 @@ Don't wrap the lines around when using SQL mode. This helps in reading output wi
       :ensure t
       :pin melpa)
   #+END_SRC
-** Autocompletion - Company
+** TODO Autocompletion - Company
+Bug - Company quick access is not working. Meow or without meow, on opening company active map, pressing M-0 or M-5 is just quitting
+Bug - figure out how to use 
    #+BEGIN_SRC emacs-lisp
      (use-package company
        :diminish company-mode
        :commands company-mode
        :init
        (setq
+         company-show-quick-access 'left
          company-dabbrev-ignore-case nil
          company-dabbrev-code-ignore-case nil
          company-dabbrev-downcase nil
          company-idle-delay 0
          company-minimum-prefix-length 1)
        :config
-       (unbind-key "C-h" company-active-map);; C-h deletes left char like in evil insert mode
+       ;; (unbind-key "C-h" company-active-map);; C-h deletes left char like in evil insert mode
+       (unbind-key "C-[" company-active-map);; ESC sends a prefix by default and I want it to switch evil / meow to normal mode
+       (define-key company-active-map (kbd "C-j") 'company-select-next-or-abort)
+       (define-key company-active-map (kbd "C-k") 'company-select-previous-or-abort)
+       (unbind-key "C-h" company-active-map);; C-h opens doc buffer and I wanna keep the help C-h functionality
        (setq company-backends '((company-capf :with company-dabbrev-code company-yasnippet company-ispell :separate)))
      )
    #+END_SRC
@@ -363,15 +374,15 @@ Don't wrap the lines around when using SQL mode. This helps in reading output wi
 (load-theme 'modus-vivendi t)
 #+end_src
 
-** Terminal (vterm)
+** Terminal (vterm) (Obsolete, shell mode works just fine)
 #+begin_src emacs-lisp
-(use-package vterm)
+;; (use-package vterm)
 
-(add-hook 'vterm-mode-hook (lambda ()
-  (message "executing vterm hook")
-  (evil-define-key 'insert vterm-mode-map (kbd "C-h") 'vterm-send-backspace)
-  (evil-define-key 'insert vterm-mode-map (kbd "C-l") 'vterm-send-delete)
-))
+;; (add-hook 'vterm-mode-hook (lambda ()
+;;   (message "executing vterm hook")
+;;   (evil-define-key 'insert vterm-mode-map (kbd "C-h") 'vterm-send-backspace)
+;;   (evil-define-key 'insert vterm-mode-map (kbd "C-l") 'vterm-send-delete)
+;; ))
 
 #+end_src
 ** Shell auto-complete
@@ -554,6 +565,7 @@ folder, otherwise delete a word"
             (which-key--show-keymap "Embark" map nil nil 'no-paging)
             #'which-key--hide-popup-ignore-command)
           embark-become-indicator embark-action-indicator))
+(use-package embark-consult)
 #+end_src
 ** Projectile
   #+BEGIN_SRC emacs-lisp
@@ -580,48 +592,48 @@ folder, otherwise delete a word"
   #+END_SRC
 ** Becoming EVIL
  #+BEGIN_SRC emacs-lisp
-   (use-package evil
-     :ensure t
-     :init
-     (setq evil-want-integration t)
-     (setq evil-want-keybinding nil)
-     :config
-     (evil-mode 1)
-     ;;(define-key evil-insert-state-map (kbd "C-g") 'evil-normal-state)
-     ;; (define-key evil-insert-state-map (kbd "C-h") 'evil-delete-backward-char-and-join)
-     ;; (define-key evil-insert-state-map (kbd "C-k") nil)
-     ;; (define-key evil-insert-state-map (kbd "C-l") 'evil-delete-char)
-     (evil-global-set-key 'insert (kbd "C-h") 'evil-delete-backward-char-and-join)
-     (evil-global-set-key 'insert (kbd "C-l") 'evil-delete-char)
-     (evil-global-set-key 'insert (kbd "C-k") nil)
-     (evil-global-set-key 'normal (kbd "g r") 'xref-find-references)
-     (evil-global-set-key 'normal (kbd "g d") 'xref-find-definitions) ;; evil-goto-definition does not seem to do anything different
-     (evil-global-set-key 'motion "j" 'evil-next-visual-line)
-     (evil-global-set-key 'motion "k" 'evil-previous-visual-line)
-     (setq evil-undo-system 'undo-redo)
-     (setq evil-want-minibuffer 1)
-   )
+   ;; (use-package evil
+   ;;   :ensure t
+   ;;   :init
+   ;;   (setq evil-want-integration t)
+   ;;   (setq evil-want-keybinding nil)
+   ;;   :config
+   ;;   (evil-mode 1)
+   ;;   ;;(define-key evil-insert-state-map (kbd "C-g") 'evil-normal-state)
+   ;;   ;; (define-key evil-insert-state-map (kbd "C-h") 'evil-delete-backward-char-and-join)
+   ;;   ;; (define-key evil-insert-state-map (kbd "C-k") nil)
+   ;;   ;; (define-key evil-insert-state-map (kbd "C-l") 'evil-delete-char)
+   ;;   (evil-global-set-key 'insert (kbd "C-h") 'evil-delete-backward-char-and-join)
+   ;;   (evil-global-set-key 'insert (kbd "C-l") 'evil-delete-char)
+   ;;   (evil-global-set-key 'insert (kbd "C-k") nil)
+   ;;   (evil-global-set-key 'normal (kbd "g r") 'xref-find-references)
+   ;;   (evil-global-set-key 'normal (kbd "g d") 'xref-find-definitions) ;; evil-goto-definition does not seem to do anything different
+   ;;   (evil-global-set-key 'motion "j" 'evil-next-visual-line)
+   ;;   (evil-global-set-key 'motion "k" 'evil-previous-visual-line)
+   ;;   (setq evil-undo-system 'undo-redo)
+   ;;   (setq evil-want-minibuffer 1)
+   ;; )
 
-   (use-package evil-collection
-     :ensure t
-     :after evil
-     :config
-       (evil-collection-init)
-       ;; C-l is for <del> key but evil-collection unnecessarily binds it to something else
-       (evil-collection-define-key 'insert 'vterm-mode-map (kbd "C-l") nil) 
-   )
-   (use-package evil-owl
-     :ensure t
-     :after evil
-     :config
-       (setq evil-owl-max-string-length 500)
-       (add-to-list 'display-buffer-alist
-                    '("*evil-owl*"
-                      (display-buffer-in-side-window)
-                      (side . bottom)
-                      (window-height . 0.3)))
-       (evil-owl-mode)
-   )
+   ;; (use-package evil-collection
+   ;;   :ensure t
+   ;;   :after evil
+   ;;   :config
+   ;;     (evil-collection-init)
+   ;;     ;; C-l is for <del> key but evil-collection unnecessarily binds it to something else
+   ;;     (evil-collection-define-key 'insert 'vterm-mode-map (kbd "C-l") nil) 
+   ;; )
+   ;; (use-package evil-owl
+   ;;   :ensure t
+   ;;   :after evil
+   ;;   :config
+   ;;     (setq evil-owl-max-string-length 500)
+   ;;     (add-to-list 'display-buffer-alist
+   ;;                  '("*evil-owl*"
+   ;;                    (display-buffer-in-side-window)
+   ;;                    (side . bottom)
+   ;;                    (window-height . 0.3)))
+   ;;     (evil-owl-mode)
+   ;; )
  #+END_SRC
 *** Evil cleverparens
 Leaving this in here only for movement keys.
@@ -639,12 +651,112 @@ Leaving this in here only for movement keys.
  #+END_SRC
 *** Evil treemacs
  #+BEGIN_SRC emacs-lisp
-   (use-package treemacs-evil
-     :after treemacs
-     :ensure t
-     :pin melpa
-)
+;;    (use-package treemacs-evil
+;;      :after treemacs
+;;      :ensure t
+;;      :pin melpa
+;; )
  #+END_SRC
+** Meow mode
+#+begin_src emacs-lisp
+(defun meow-setup ()
+  (setq meow-cheatsheet-layout meow-cheatsheet-layout-qwerty)
+  (meow-motion-overwrite-define-key
+   '("j" . meow-next)
+   '("k" . meow-prev)
+   '("<escape>" . ignore)
+   )
+  (define-key meow-insert-state-keymap (kbd "C-[") 'meow-insert-exit)
+  (define-key meow-insert-state-keymap (kbd "C-g") 'meow-insert-exit)
+  (define-key meow-insert-state-keymap (kbd "s-h") 'meow-backward-delete)
+  (define-key meow-insert-state-keymap (kbd "s-l") 'meow-delete)
+  (meow-leader-define-key
+   ;; SPC j/k will run the original command in MOTION state.
+   '("j" . "H-j")
+   '("k" . "H-k")
+   ;; Use SPC (0-9) for digit arguments.
+   '("1" . meow-digit-argument)
+   '("2" . meow-digit-argument)
+   '("3" . meow-digit-argument)
+   '("4" . meow-digit-argument)
+   '("5" . meow-digit-argument)
+   '("6" . meow-digit-argument)
+   '("7" . meow-digit-argument)
+   '("8" . meow-digit-argument)
+   '("9" . meow-digit-argument)
+   '("0" . meow-digit-argument)
+   '("/" . meow-keypad-describe-key)
+   '("?" . meow-cheatsheet))
+  (meow-normal-define-key
+   '("0" . meow-expand-0)
+   '("9" . meow-expand-9)
+   '("8" . meow-expand-8)
+   '("7" . meow-expand-7)
+   '("6" . meow-expand-6)
+   '("5" . meow-expand-5)
+   '("4" . meow-expand-4)
+   '("3" . meow-expand-3)
+   '("2" . meow-expand-2)
+   '("1" . meow-expand-1)
+   '("-" . negative-argument)
+   '(";" . meow-reverse)
+   '("," . meow-inner-of-thing)
+   '("." . meow-bounds-of-thing)
+   '("[" . meow-beginning-of-thing)
+   '("]" . meow-end-of-thing)
+   '("a" . meow-append)
+   '("A" . meow-open-below)
+   '("b" . meow-back-word)
+   '("B" . meow-back-symbol)
+   '("c" . meow-change)
+   '("d" . meow-delete)
+   '("D" . meow-backward-delete)
+   '("e" . meow-next-word)
+   '("E" . meow-next-symbol)
+   '("f" . meow-find)
+   '("g" . meow-cancel-selection)
+   '("G" . meow-grab)
+   '("h" . meow-left)
+   '("H" . meow-left-expand)
+   '("i" . meow-insert)
+   '("I" . meow-open-above)
+   '("j" . meow-next)
+   '("J" . meow-next-expand)
+   '("k" . meow-prev)
+   '("K" . meow-prev-expand)
+   '("l" . meow-right)
+   '("L" . meow-right-expand)
+   '("m" . meow-join)
+   '("n" . meow-search)
+   '("o" . meow-block)
+   '("O" . meow-to-block)
+   '("p" . meow-yank)
+   '("q" . meow-quit)
+   '("Q" . meow-goto-line)
+   '("r" . meow-replace)
+   '("R" . meow-swap-grab)
+   '("s" . meow-kill)
+   '("t" . meow-till)
+   '("u" . meow-undo)
+   '("U" . meow-undo-in-selection)
+   '("v" . meow-visit)
+   '("w" . meow-mark-word)
+   '("W" . meow-mark-symbol)
+   '("x" . meow-line)
+   '("X" . meow-goto-line)
+   '("y" . meow-save)
+   '("Y" . meow-sync-grab)
+   '("z" . meow-pop-selection)
+   '("'" . repeat)
+   '("<escape>" . ignore)
+   ))
+(use-package meow
+  :ensure t
+  :config
+  (meow-setup)
+  (meow-global-mode 1)
+)
+#+end_src
 ** Org mode
 *** Org font setup
    #+begin_src emacs-lisp
@@ -695,15 +807,17 @@ Leaving this in here only for movement keys.
 
       (setq org-list-indent-offset 2)
       (use-package org
-        :pin org
         :hook (org-mode . efs/org-mode-setup)
         :config
         (smartparens-mode 1)
         (org-babel-do-load-languages
         'org-babel-load-languages
-        '((restclient . t)))
+        '(
+           (restclient . t)
+           (sqlite . t)
+         ))
         (setq org-ellipsis " ▾")
-        (setq org-agenda-files '("~/orgFiles/agenda/Tasks.org" "~/orgFiles/agenda/HomeTasks.org"))
+        (setq org-agenda-files '("~/orgfiles/agenda/Tasks.org" "~/orgfiles/agenda/HomeTasks.org"))
         (setq org-agenda-start-with-log-mode t)
         (setq org-log-done 'time)
         (setq org-log-into-drawer t)
@@ -721,7 +835,13 @@ Leaving this in here only for movement keys.
         (message "running org agenda eval after load")
         (sr/org-agenda-setup))
       )
-    #+end_src
+      #+end_src
+      
+**** Add org-agenda buffer on startup
+#+begin_src emacs-lisp
+(add-hook 'after-init-hook '(lambda () (org-agenda-list 1)(delete-other-windows)))
+#+end_src
+
 *** org to documents exporter
     #+begin_src emacs-lisp
       ;; (use-package ox-pandoc
@@ -756,11 +876,11 @@ This package helps center the text like it should be in a presentation
   :pin nongnu
   :ensure t
   :config
-  (evil-define-key 'normal org-present-mode-keymap (kbd "gg") 'evil-goto-first-line)
-  (evil-define-key 'normal org-present-mode-keymap (kbd "j") 'evil-next-line)
-  (evil-define-key 'normal org-present-mode-keymap (kbd "k") 'evil-previous-line)
-  (evil-define-key 'normal org-present-mode-keymap (kbd "r") 'evil-replace) ;; restore evil behavior - org-present maps r to read-only
-  (evil-define-key 'normal org-present-mode-keymap (kbd "w") 'evil-forward-word-begin);; restore evil behavior - org-present maps w to read-write
+  ;; (evil-define-key 'normal org-present-mode-keymap (kbd "gg") 'evil-goto-first-line)
+  ;; (evil-define-key 'normal org-present-mode-keymap (kbd "j") 'evil-next-line)
+  ;; (evil-define-key 'normal org-present-mode-keymap (kbd "k") 'evil-previous-line)
+  ;; (evil-define-key 'normal org-present-mode-keymap (kbd "r") 'evil-replace) ;; restore evil behavior - org-present maps r to read-only
+  ;; (evil-define-key 'normal org-present-mode-keymap (kbd "w") 'evil-forward-word-begin);; restore evil behavior - org-present maps w to read-write
 )
 #+end_src
 
@@ -887,7 +1007,7 @@ This package helps center the text like it should be in a presentation
       (setq lsp-ui-sideline-show-hover nil)
       (setq lsp-ui-doc-show-with-cursor t)
       (setq lsp-ui-doc-delay 0.5)
-      (evil-define-key 'normal lsp-ui-mode-map (kbd "g D") 'lsp-ui-peek-find-implementation)
+      ;;(evil-define-key 'normal lsp-ui-mode-map (kbd "g D") 'lsp-ui-peek-find-implementation)
       ;;(define-key lsp-ui-mode-map (kbd "C-x C-j") 'lsp-ui-imenu)
       (define-key lsp-ui-mode-map [remap xref-find-definitions] #'lsp-ui-peek-find-definitions)
       (define-key lsp-ui-mode-map [remap xref-find-references] #'lsp-ui-peek-find-references)
@@ -902,19 +1022,19 @@ This package helps center the text like it should be in a presentation
   (define-key acm-mode-map (kbd "C-j") 'acm-select-next)
   (define-key acm-mode-map (kbd "C-k") 'acm-select-prev)
   
-  (evil-define-key 'normal lsp-bridge-mode-map (kbd "g d") 'lsp-bridge-find-def)
-  (evil-define-key 'normal lsp-bridge-mode-map (kbd "g D") 'lsp-bridge-find-def-other-window)
-  (evil-define-key 'normal lsp-bridge-mode-map (kbd "g r") 'lsp-bridge-find-references)
-  (evil-define-key 'normal lsp-bridge-mode-map (kbd "g R") 'lsp-bridge-find-impl)
-  (evil-define-key 'normal lsp-bridge-mode-map (kbd "g R") 'lsp-bridge-find-impl)
-  (evil-define-key 'normal lsp-bridge-mode-map (kbd "M-h") 'lsp-bridge-popup-documentation)
-  (evil-define-key 'insert lsp-bridge-mode-map (kbd "M-h") 'lsp-bridge-popup-documentation)
+  ;; (evil-define-key 'normal lsp-bridge-mode-map (kbd "g d") 'lsp-bridge-find-def)
+  ;; (evil-define-key 'normal lsp-bridge-mode-map (kbd "g D") 'lsp-bridge-find-def-other-window)
+  ;; (evil-define-key 'normal lsp-bridge-mode-map (kbd "g r") 'lsp-bridge-find-references)
+  ;; (evil-define-key 'normal lsp-bridge-mode-map (kbd "g R") 'lsp-bridge-find-impl)
+  ;; (evil-define-key 'normal lsp-bridge-mode-map (kbd "g R") 'lsp-bridge-find-impl)
+  ;; (evil-define-key 'normal lsp-bridge-mode-map (kbd "M-h") 'lsp-bridge-popup-documentation)
+  ;; (evil-define-key 'insert lsp-bridge-mode-map (kbd "M-h") 'lsp-bridge-popup-documentation)
   (define-key lsp-bridge-mode-map (kbd "M-k") 'lsp-bridge-popup-documentation-scroll-down)
   (define-key lsp-bridge-mode-map (kbd "M-j") 'lsp-bridge-popup-documentation-scroll-up)
 )
 
 (use-package lsp-bridge
-  :load-path "~/.dotfiles/emacs/lsp-bridge"
+  :load-path "~/dotfiles/emacs/lsp-bridge"
   :demand t
   :config
   (setq lsp-bridge-multi-lang-server-extension-list '((("vue") . "vls_emmet")))
@@ -941,7 +1061,7 @@ Following packages are dependencies required by lsp-bridge: posframe, markdown, 
 **** Markdown
 #+begin_src emacs-lisp
 (use-package markdown-mode
-  :pin melpa-stable
+  :pin nongnu
   :ensure t
 )
 #+end_src
@@ -1013,6 +1133,13 @@ is only tested on  \"insert\" action."
  #+end_src
 
 *** Typescript
+**** Typescript Comint
+#+begin_src emacs-lisp
+   (use-package ts-comint
+     :pin melpa
+     :ensure t
+   )
+#+end_src
  #+BEGIN_SRC emacs-lisp
    ;; DEPRECATED - function to setup typescript with lsp-mode with batteries included but we use lsp-bridge instead of this 
    (defun sr/setup-typescript-with-lsp-mode()
@@ -1034,16 +1161,26 @@ is only tested on  \"insert\" action."
    )
 
    (use-package typescript-mode
-     :after git-gutter-fringe smartparens eslint-fix
+     :after git-gutter-fringe smartparens eslint-fix ts-comint
      :pin melpa
      :ensure t
      :mode "\\.tsx?"
      :init
-     (add-hook 'typescript-mode-hook 'sr/lsp-bridge-setup)
+     (add-hook 'typescript-mode-hook (lambda()
+       (sr/setup-typescript-with-lsp-mode)    
+       (local-set-key (kbd "C-x C-e") 'ts-send-last-sexp)
+       (local-set-key (kbd "C-M-x") 'ts-send-last-sexp-and-go)
+       (local-set-key (kbd "C-c b") 'ts-send-buffer)
+       (local-set-key (kbd "C-c C-b") 'ts-send-buffer-and-go)
+       (local-set-key (kbd "C-c l") 'ts-load-file-and-go)
+      )
+     )
+     ;; (add-hook 'typescript-mode-hook 'sr/lsp-bridge-setup)
      :config 
      (setq typescript-indent-level 2)
    )
  #+END_SRC
+
 *** Vue setup
 **** Web-Mode (Vue)
 ***** ES lint fix
@@ -1067,7 +1204,7 @@ is only tested on  \"insert\" action."
    (require 'smartparens-config)
    (require 'flycheck)
    (add-hook 'after-save-hook (lambda()
-           (eslint-fix)) nil t)
+           (eslint-fix-file-and-revert)) nil t)
    (smartparens-strict-mode)
    (sp-use-smartparens-bindings)
    (sr/configure-smartparens)
@@ -1086,10 +1223,8 @@ is only tested on  \"insert\" action."
   :mode "\\.vue\\'"
   :init
   (add-hook 'web-mode-hook (lambda()
-    (sr/lsp-bridge-setup)
-    ;; format files on save
-    (add-hook 'after-save-hook (lambda()
-            (eslint-fix)) nil t)
+    ;; (sr/lsp-bridge-setup)
+    (sr/lsp-mode-vue-setup)
   )) 
   :config
     (setq web-mode-markup-indent-offset 2)
@@ -1142,7 +1277,7 @@ The language server is metals. emacs lsp package interfaces with it through the 
   (message "running scala lsp mode lambda")
   (require 'smartparens)
   (require 'smartparens-config)
-  (smartparens-strict-mode)
+  (smartparens-mode)
   (sp-use-smartparens-bindings)
   (sr/configure-smartparens)
   (git-gutter-mode)
@@ -1176,8 +1311,8 @@ The language server is metals. emacs lsp package interfaces with it through the 
   :pin melpa
   :mode "\\.s\\(cala\\|bt\\)$"
   :init
-  (add-hook 'scala-mode-hook 'sr/lsp-bridge-setup)
-  ;; (add-hook 'scala-mode-hook 'scala-lsp-hook)
+  ;;(add-hook 'scala-mode-hook 'sr/lsp-bridge-setup)
+  (add-hook 'scala-mode-hook 'scala-lsp-hook)
   ;; (add-hook 'scala-mode-hook 'scala-eglot-hook)
 )
 #+END_SRC
@@ -1378,7 +1513,7 @@ The language server is metals. emacs lsp package interfaces with it through the 
 This lets me use emacs as a db client. The server information is stored in db_servers.el. For real production environments swap it out for a gpg encrypted file.
     #+BEGIN_SRC emacs-lisp
 (defun connect-to-db(connection)
-  (require 'dbservers "~/.dotfiles/emacs/db_servers.el.gpg")
+  (require 'dbservers "~/dotfiles/emacs/db_servers.el.gpg")
   ;; grab the connection and read its sql-product, which evaluates to - (sql-product (quote mysql))
   (let ((product (car (cdar (cdr (assoc 'sql-product (assoc connection sql-connection-alist)))))))
     (setq sql-product product)
@@ -1391,7 +1526,7 @@ This lets me use emacs as a db client. The server information is stored in db_se
 )
 
 (defun retrieve-port-fwd(connection)
-  (require 'dbservers "~/.dotfiles/emacs/db_servers.el.gpg")
+  (require 'dbservers "~/dotfiles/emacs/db_servers.el.gpg")
   ;; grab the connection and read its port forward command
   (cadr (assoc 'port-fwd-command (assoc connection sql-connection-alist)))
 )
