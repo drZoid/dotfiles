@@ -1,3 +1,6 @@
 [submodule "emacs/lsp-bridge"]
 	path = emacs/lsp-bridge
 	url = git@github.com:manateelazycat/lsp-bridge.git
+[submodule "emacs/org-mode"]
+	path = emacs/org-mode
+	url = git://git.sv.gnu.org/emacs/org-mode.git
