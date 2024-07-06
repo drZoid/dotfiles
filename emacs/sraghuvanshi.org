@@ -1,6 +1,6 @@
 #+STARTUP: overview
-* Emacs Settings
-** Packages
+* Fundamentals
+** Package Repositories
    #+BEGIN_SRC emacs-lisp
      ;; enable use-ackage
      ;; add melpa. gnu and nongnu should be enough for most packages
@@ -12,6 +12,12 @@
      (setq use-package-always-ensure t)
    #+END_SRC
 
+** Diminish - enhance -use-package
+  #+BEGIN_SRC emacs-lisp
+    (use-package diminish
+      :ensure t
+      :pin melpa)
+  #+END_SRC
 ** Font setup
 #+begin_src emacs-lisp
   ;; (set-face-attribute 'default nil :font "Fira Code Retina" :weight 'light :height 140)
@@ -28,7 +34,7 @@
 #+RESULTS:
 
 ** Remove UI cruft
-*** Remove Scroll bar, tool bar, menu bar etc
+**** Remove Scroll bar, tool bar, menu bar etc
 #+BEGIN_SRC emacs-lisp
   (setq inhibit-startup-message t)
   (scroll-bar-mode -1) ; disable visual scroll bar
@@ -37,11 +43,11 @@
   ;; (set-fringe-mode 10) ; Some breathing room
   (menu-bar-mode -1) ; no menu bar
 #+END_SRC
-*** Don't ring the bell
+**** Don't ring the bell
 #+begin_src emacs-lisp
 (setq ring-bell-function 'ignore)
 #+end_src
-*** Store customize variables in dedicated file outside configuration.
+**** Store customize variables in dedicated file outside configuration.
     #+BEGIN_SRC emacs-lisp
       (setq custom-file
             (expand-file-name (locate-user-emacs-file "custom-settings.el")))
@@ -49,11 +55,11 @@
       (when (file-exists-p custom-file)
         (load custom-file t))
     #+END_SRC
-*** Don't load outdated byte code.
+**** Don't load outdated byte code.
     #+BEGIN_SRC emacs-lisp
       (setq load-prefer-newer t)
     #+END_SRC
-*** Unbind C-j C-k from global-map
+**** Unbind C-j C-k from global-map
 #+begin_src emacs-lisp
 ;; (unbind-key "C-j" global-map);; C-h deletes left char like in evil insert mode
 ;; (unbind-key "C-k" global-map);; C-h deletes left char like in evil insert mode
@@ -71,106 +77,19 @@
 (set-face-background 'fringe (face-attribute 'default :background))
 #+end_src
 
-** UI enhancements (ligatures, help system, zooming system)
-*** Ligature
-#+BEGIN_SRC emacs-lisp
-(use-package ligature
-  :commands ligature-set-ligatures
-  :load-path "~/dotfiles/emacs/ligature/"
-  :demand t
-  :config
-  (message "executing ligature config")
-  (setq ligature-composition-table nil)
-  (ligature-set-ligatures 't '("www"))
-  (ligature-set-ligatures 'scala-mode '("&&" "||" ":::" "::" "==" "===" "!=" "++" ":<" ":>" "=>" "<-"))
-  (ligature-set-ligatures '(typescript-mode web-mode) '("&&" "||" "==" "===" "!==" "=>" ))
-  ;; following works. just a POC using regular expressions
-  ;; (ligature-set-ligatures 'vterm-mode '(("=" (rx (+ "=") (? (| ">" "<")))) ("[" (rx (+ (| "." "#")) (+ "]")))))
-  (global-ligature-mode t)
-)
-#+END_SRC
-
-#+RESULTS:
-: t
-
-*** Better help
-#+begin_src emacs-lisp
-  (use-package help-mode+
-        :load-path "~/dotfiles/emacs/help-plus/"
-        :demand t
-        )
-  (use-package help-fns+
-        :load-path "~/dotfiles/emacs/help-plus/"
-        :demand t
-        )
-  (use-package help+
-        :load-path "~/dotfiles/emacs/help-plus/"
-        :demand t
-        )
-  (use-package help+
-        :load-path "~/dotfiles/emacs/help-plus/"
-        :demand t
-        )
-  (use-package help-macro+
-        :load-path "~/dotfiles/emacs/help-plus/"
-        :demand t
-        )
-#+end_src
-*** Which key
-   #+begin_src emacs-lisp
-     (use-package which-key
-       :init (which-key-mode)
-       :config
-       (setq which-key-idle-delay 1)
-     )
-   #+end_src
-*** Zooming
-#+begin_src emacs-lisp
-(use-package zoom-frm
-   :load-path "~/dotfiles/emacs/font-zooming/"
-   :demand t
-   :config
-   (define-key ctl-x-map [(control ?+)] 'zoom-in/out)
-   (define-key ctl-x-map [(control ?-)] 'zoom-in/out)
-   (define-key ctl-x-map [(control ?=)] 'zoom-in/out)
-   (define-key ctl-x-map [(control ?0)] 'zoom-in/out)
-)
-#+end_src
-*** Doom modeline - Better modeline
-**** All the icons
-    Do on fresh install - make sure fonts from 'all the fonts' are installed, doom-modeline needs them to show stuff correctly
-    Doom mode line needs this package
-   #+BEGIN_SRC emacs-lisp 
-   (use-package all-the-icons)
-   ;; Invoke M-x all-the-icons-install-fonts if you are seeing funny characters on the modeline
-   #+END_SRC
-**** Doom modeline - the package itself
-     #+BEGIN_SRC emacs-lisp
-       (use-package doom-modeline
-         :ensure t
-         :demand t
-         :init
-         (doom-modeline-mode 1)
-         :config
-         (setq doom-modeline-unicode-fallback nil)
-         :custom (
-           (set-face-attribute 'mode-line nil :family "Iosevka Aile" :height 150)
-           (set-face-attribute 'mode-line-inactive nil :family "Iosevka Aile" :height 150)
-           (setq doom-modeline-height 15))
-       )
-
-   #+END_SRC
-
-*** Rainbow delimiters
-   This package makes sure that different braces, parantheses are of different colors.
-   Makes it easy to spot matching pairs
+** Use Command key as Meta in OS X.
+  #+BEGIN_SRC emacs-lisp
+      (when (memq window-system '(mac ns))
+        (setq mac-option-key-is-meta nil
+         mac-command-key-is-meta t
+         mac-command-modifier 'meta
+         mac-option-modifier 'super)
+      )
+    #+END_SRC
+** Backup Files
    #+BEGIN_SRC emacs-lisp
-   (use-package rainbow-delimiters
-     :ensure t
-     :hook (prog-mode . rainbow-delimiters-mode)
-   )
+     (setq backup-directory-alist `(("." . "~/.saves")))
    #+END_SRC
-
 ** Mark based Movement enhancements
 #+begin_src emacs-lisp
 (defun push-mark-no-activate ()
@@ -190,13 +109,6 @@
 (global-set-key (kbd "C-,") 'jump-to-mark)
 
 #+end_src
-* Libraries 
-  These libraries and settings are loaded early so that I can depend
-  on them below.
-** Backup Files
-   #+BEGIN_SRC emacs-lisp
-     (setq backup-directory-alist `(("." . "~/.saves")))
-   #+END_SRC
 ** UTF8
     #+BEGIN_SRC emacs-lisp
       (setq locale-coding-system 'utf-8)
@@ -240,7 +152,7 @@
      (global-display-line-numbers-mode t)
      (column-number-mode)
    #+END_SRC
-** SQL mode
+** SQL mode history
 #+begin_src emacs-lisp
   (defun my-sql-save-history-hook ()
     (let ((lval 'sql-input-ring-file-name)
@@ -270,37 +182,10 @@ Don't wrap the lines around when using SQL mode. This helps in reading output wi
   :pin nongnu
   )
 #+end_src
-** REST client
-#+begin_src emacs-lisp
-   (use-package restclient
-     :ensure t
-   )
-   (use-package ob-restclient
-     :ensure t
-   )
-#+end_src
-** Auto package update - This seems to break stuff more often than get new features for me.
- #+BEGIN_SRC emacs-lisp
-   ;; (use-package auto-package-update
-   ;; :ensure t
-   ;; :demand t
-   ;; :config
-   ;; (setq auto-package-update-prompt-before-update t)
-   ;; (setq auto-package-update-interval 14)
-   ;; (setq auto-package-update-delete-old-versions t)
-   ;; (setq auto-package-update-hide-results t)
-   ;; (auto-package-update-maybe))
- #+END_SRC
 ** List library for emacs - Dash
   A modern list library for emacs https://github.com/magnars/dash.el
   #+BEGIN_SRC emacs-lisp
     (use-package dash
-      :ensure t
-      :pin melpa)
-  #+END_SRC
-** Diminish
-  #+BEGIN_SRC emacs-lisp
-    (use-package diminish
       :ensure t
       :pin melpa)
   #+END_SRC
@@ -348,7 +233,8 @@ Bug - figure out how to use
    )
    #+END_SRC
 
-** Flycheck
+** TODO Flycheck
+See if this is necessary
   #+BEGIN_SRC emacs-lisp
           (use-package flycheck
             :ensure t
@@ -361,6 +247,50 @@ Bug - figure out how to use
                  '(javascript-jshint javascript-jscs)))
     )
   #+END_SRC
+** Theme
+**** Sanity Inc
+  #+BEGIN_SRC emacs-lisp
+    (use-package color-theme-sanityinc-tomorrow
+     :ensure t
+     :pin melpa
+     ;;:config
+       ;;(load-theme 'sanityinc-tomorrow-bright t) 
+    )
+  #+END_SRC
+**** Sublime themes
+#+begin_src emacs-lisp
+  (use-package sublime-themes
+    :ensure t
+    :pin melpa
+    ;; :config
+       ;;(load-theme 'odersky t)
+  )
+#+end_src
+**** Solarized themes
+#+begin_src emacs-lisp
+(use-package solarized-theme
+  :ensure t
+  :pin melpa
+  ;; :config
+  ;;    (load-theme 'solarized-selenized-white t)
+)
+#+end_src
+**** Modus themes
+#+begin_src emacs-lisp
+(load-theme 'modus-vivendi t)
+#+end_src
+**** EF themes
+** Switching windows with Ace window
+  #+BEGIN_SRC emacs-lisp
+  (use-package ace-window
+    :ensure t
+    :pin melpa
+    :config
+    (global-set-key (kbd "C-c o") 'ace-window)
+    (global-set-key (kbd "C-c d") 'ace-delete-window)
+    (global-set-key (kbd "C-x p") 'ace-window)
+  )
+  #+END_SRC
 ** Magit
   #+BEGIN_SRC emacs-lisp
    (use-package magit
@@ -369,6 +299,25 @@ Bug - figure out how to use
      :bind (("C-c v s" . magit-status)
             ("C-c v b" . magit-blame)))
   #+END_SRC
+** Ligature
+#+BEGIN_SRC emacs-lisp
+(use-package ligature
+  :commands ligature-set-ligatures
+  :load-path "~/dotfiles/emacs/ligature/"
+  :demand t
+  :config
+  (message "executing ligature config")
+  (setq ligature-composition-table nil)
+  (ligature-set-ligatures 't '("www"))
+  (ligature-set-ligatures 'scala-mode '("&&" "||" ":::" "::" "==" "===" "!=" "++" ":<" ":>" "=>" "<-"))
+  (ligature-set-ligatures '(typescript-mode web-mode) '("&&" "||" "==" "===" "!==" "=>" ))
+  ;; following works. just a POC using regular expressions
+  ;; (ligature-set-ligatures 'vterm-mode '(("=" (rx (+ "=") (? (| ">" "<")))) ("[" (rx (+ (| "." "#")) (+ "]")))))
+  (global-ligature-mode t)
+)
+#+END_SRC
+
+
 ** Git Gutter
   The usual git gutter does not work with global line num mode. So using git-gutter-fringe
   #+BEGIN_SRC emacs-lisp
@@ -385,90 +334,6 @@ Bug - figure out how to use
        (set-face-foreground 'git-gutter-fr:deleted  "red")
     )
   #+END_SRC
-** Theme
-*** Sanity Inc
-  #+BEGIN_SRC emacs-lisp
-    (use-package color-theme-sanityinc-tomorrow
-     :ensure t
-     :pin melpa
-     ;;:config
-       ;;(load-theme 'sanityinc-tomorrow-bright t) 
-    )
-  #+END_SRC
-*** Sublime themes
-#+begin_src emacs-lisp
-  (use-package sublime-themes
-    :ensure t
-    :pin melpa
-    ;; :config
-       ;;(load-theme 'odersky t)
-  )
-#+end_src
-*** Solarized themes
-#+begin_src emacs-lisp
-(use-package solarized-theme
-  :ensure t
-  :pin melpa
-  ;; :config
-  ;;    (load-theme 'solarized-selenized-white t)
-)
-#+end_src
-*** Modus themes
-#+begin_src emacs-lisp
-(load-theme 'modus-vivendi t)
-#+end_src
-*** EF themes
-** Terminal (vterm) (Obsolete, shell mode works just fine)
-#+begin_src emacs-lisp
-;; (use-package vterm)
-
-;; (add-hook 'vterm-mode-hook (lambda ()
-;;   (message "executing vterm hook")
-;;   (evil-define-key 'insert vterm-mode-map (kbd "C-h") 'vterm-send-backspace)
-;;   (evil-define-key 'insert vterm-mode-map (kbd "C-l") 'vterm-send-delete)
-;; ))
-
-#+end_src
-** Shell auto-complete
-#+begin_src emacs-lisp
-;; TODO: fix native completion (UPDATE: Unnecessary for now because we are trying to get vterm to work
-    ;; (use-package native-complete
-    ;;   :ensure t
-    ;;   :demand t
-    ;;   :after company
-    ;;   :pin melpa
-    ;;   :config
-    ;;   (message "native complete config")
-    ;;   (native-complete-setup-bash)
-    ;;   (add-to-list 'company-backends 'company-native-complete)
-    ;; )
-  ;; (add-hook 'shell-mode-hook
-  ;;   (lambda ()
-  ;;      (
-  ;;        (message "running shell mode config")
-  ;;        (set (make-local-variable 'company-backends)
-  ;;           '((company-native-complete))))))
-#+end_src
-** Ace window
-  #+BEGIN_SRC emacs-lisp
-  (use-package ace-window
-    :ensure t
-    :pin melpa
-    :config
-    (global-set-key (kbd "C-c o") 'ace-window)
-    (global-set-key (kbd "C-c d") 'ace-delete-window)
-    (global-set-key (kbd "C-x p") 'ace-window)
-  )
-  #+END_SRC
-** Undo fix
-TODO: probably unnecessary
-  #+BEGIN_SRC emacs-lisp
-  ;; (use-package undo-tree
-  ;;   :ensure t
-  ;;   :diminish undo-tree-mode
-  ;;   :config (global-undo-tree-mode)
-  ;;   :bind ("s-/" . undo-tree-visualize))
-  #+END_SRC
 ** Smartparantheses
   #+BEGIN_SRC emacs-lisp
       (use-package smartparens
@@ -484,14 +349,10 @@ TODO: probably unnecessary
           sp-pair
         :init
         (setq sp-interactive-dwim t)
-        ;; :config
-        ;; (message "running smartparens config")
-        ;; (require 'smartparens-config)
-        ;; (sp-use-smartparens-bindings)
     )
   #+END_SRC
 ** Completion Framework using Vertico, Consult and Embark
-*** Minibuffer backward kill
+**** Minibuffer backward kill
 #+begin_src emacs-lisp
 (defun sr/minibuffer-backward-kill (arg)
   "When minibuffer is completing a file name delete up to parent
@@ -504,7 +365,7 @@ folder, otherwise delete a word"
         (delete-minibuffer-contents))
       (backward-kill-word arg)))
 #+end_src
-*** Vertico
+**** Vertico
 #+begin_src emacs-lisp
 (use-package vertico
   :custom
@@ -560,7 +421,7 @@ folder, otherwise delete a word"
       read-buffer-completion-ignore-case t
       completion-ignore-case nil)
 #+end_src
-*** Orderless
+**** Orderless
 #+begin_src emacs-lisp
   (use-package orderless
     :init
@@ -568,7 +429,7 @@ folder, otherwise delete a word"
           completion-category-defaults nil
           completion-category-overrides '((file (styles . (partial-completion))))))
 #+end_src
-*** Consult
+**** Consult
 #+begin_src emacs-lisp
 (defun sr/get-project-root ()
   (when (fboundp 'projectile-project-root)
@@ -589,7 +450,7 @@ folder, otherwise delete a word"
   (completion-in-region-function #'consult-completion-in-region)
   )
 #+end_src
-*** Marginelia
+**** Marginelia
 #+begin_src emacs-lisp
   (use-package marginalia
     :after vertico
@@ -598,7 +459,7 @@ folder, otherwise delete a word"
     :init
     (marginalia-mode))
 #+end_src
-*** Embark
+**** Embark
 #+begin_src emacs-lisp
   (use-package embark
     :bind (("C-S-a" . embark-act)
@@ -613,8 +474,35 @@ folder, otherwise delete a word"
           embark-become-indicator embark-action-indicator))
 (use-package embark-consult)
 #+end_src
-** Projectile
+** Doom modeline - Better modeline
+**** All the icons
+    Do on fresh install - make sure fonts from 'all the fonts' are installed, doom-modeline needs them to show stuff correctly
+    Doom mode line needs this package
+   #+BEGIN_SRC emacs-lisp 
+   (use-package all-the-icons)
+   ;; Invoke M-x all-the-icons-install-fonts if you are seeing funny characters on the modeline
+   #+END_SRC
+**** Doom modeline - the package itself
+     #+BEGIN_SRC emacs-lisp
+       (use-package doom-modeline
+         :ensure t
+         :demand t
+         :init
+         (doom-modeline-mode 1)
+         :config
+         (setq doom-modeline-unicode-fallback nil)
+         :custom (
+           (set-face-attribute 'mode-line nil :family "Iosevka Aile" :height 150)
+           (set-face-attribute 'mode-line-inactive nil :family "Iosevka Aile" :height 150)
+           (setq doom-modeline-height 15))
+       )
+
+   #+END_SRC
+
+** Project management with Projectile
   #+BEGIN_SRC emacs-lisp
+    (unbind-key "s-p" global-map);; s-p prints the buffer. I need it for projectile
+
     (use-package projectile
       :demand
       :diminish
@@ -622,13 +510,20 @@ folder, otherwise delete a word"
       :init 
         (setq projectile-use-git-grep t)
         (setq projectile-tags-file-name ".tags")
+        (setq projectile-sort-order 'recentf
+              projectile-project-search-path '("~/code/")
+              projectile-auto-discover nil
+              )
       :bind-keymap
-        ("C-c p" . projectile-command-map)
+        ("s-p" . projectile-command-map)
       :config
       (projectile-global-mode)
+      ;; remove "workspace" as a project marker for projectile
+      (setq projectile-project-root-files (remove "WORKSPACE" projectile-project-root-files))
      )
   #+END_SRC
-** Eslint fix
+** TODO Eslint fix
+Probably unnecessary
   This package runs eslint --fix. When used with the after save hook. It automatically lints files.
   #+BEGIN_SRC emacs-lisp
   (use-package eslint-fix
@@ -636,35 +531,31 @@ folder, otherwise delete a word"
     :ensure t
   )
   #+END_SRC
- #+BEGIN_SRC emacs-lisp
-;;    (use-package treemacs-evil
-;;      :after treemacs
-;;      :ensure t
-;;      :pin melpa
-;; )
- #+END_SRC
 ** Meow mode
 #+begin_src emacs-lisp
 (defun meow-setup ()
   (setq meow-cheatsheet-layout meow-cheatsheet-layout-qwerty)
   (setq meow-visit-sanitize-completion nil)
+  (setq meow-use-clipboard 1)
   (meow-motion-overwrite-define-key
    '("j" . meow-next)
    '("k" . meow-prev)
-   '("<escape>" . ignore)
+   '("M-o" . meow-temp-normal)
+   '("<escape>" . meow-temp-normal)
    )
   ;; (define-key meow-insert-state-keymap (kbd "C-[") 'meow-insert-exit)
   ;; (define-key meow-insert-state-keymap (kbd "ESC") 'meow-insert-exit)
   (define-key meow-insert-state-keymap (kbd "C-g") 'meow-insert-exit)
-  (define-key meow-insert-state-keymap (kbd "C-o") 'meow-insert-exit)
+  (define-key meow-insert-state-keymap (kbd "M-o") 'meow-insert-exit)
   (define-key meow-insert-state-keymap (kbd "s-h") 'meow-backward-delete)
   (define-key meow-insert-state-keymap (kbd "s-l") 'meow-delete)
   (define-key meow-insert-state-keymap (kbd "s-/") 'dabbrev-completion)
 
   (meow-leader-define-key
-   ;; SPC j/k will run the original command in MOTION state.
+   ;; SPC j/k will run the keybinds H-*, which get bound automatically by motion-overwrite-define-key. eg H-j gets bound to original command for j in MOTION state.
    '("j" . "H-j")
    '("k" . "H-k")
+   ;; '("p" . "s-p")
    ;; Use SPC (0-9) for digit arguments.
    '("1" . meow-digit-argument)
    '("2" . meow-digit-argument)
@@ -748,7 +639,7 @@ folder, otherwise delete a word"
   (meow-global-mode 1)
 )
 #+end_src
-*** Advice to push point to mark ring for meow functions
+**** Advice to push point to mark ring for meow functions
 #+begin_src emacs-lisp
 (defun meow-jump-advice(orig-fun &rest args)
   (push-mark (point) t nil)
@@ -759,13 +650,13 @@ folder, otherwise delete a word"
 
 #+end_src
 ** Org mode
-*** Text centering in org agenda buffer with Olivetti mode
+**** Text centering in org agenda buffer with Olivetti mode
 #+begin_src emacs-lisp
 (use-package olivetti
   :ensure t)
 #+end_src
 
-*** Org font setup
+**** Org font setup
    #+begin_src emacs-lisp
          (defun sr/org-font-setup ()
           ;;  (require 'org-faces)
@@ -794,8 +685,8 @@ folder, otherwise delete a word"
       )
    #+end_src
 
-*** Org agenda setup
-**** Agenda init
+**** Org agenda setup
+***** Agenda init
 Some variables that we wanna set when org loads
 #+begin_src emacs-lisp
 (defun sr/org-agenda-init()
@@ -811,7 +702,7 @@ Some variables that we wanna set when org loads
 )
 #+end_src
 
-**** Agenda startup / open hook
+***** Agenda startup / open hook
 #+begin_src emacs-lisp
 (defun sr/org-agenda-open-hook ()
   "Hook to run when org-agenda is opened"
@@ -822,7 +713,7 @@ Some variables that we wanna set when org loads
   (olivetti-mode))
 #+end_src
 
-*** org basic config
+**** org basic config
      #+begin_src emacs-lisp
     (defun efs/org-mode-setup ()
       (display-line-numbers-mode 0)
@@ -861,7 +752,7 @@ Some variables that we wanna set when org loads
 
 (define-key org-babel-map (kbd "E") 'org-babel-eval)
     #+end_src
-**** Modernize Org Mode look and feel with Org Modern
+***** Modernize Org Mode look and feel with Org Modern
 #+begin_src emacs-lisp
       (defun sr/org-modern-setup ()
         (setq-default
@@ -902,7 +793,7 @@ Some variables that we wanna set when org loads
         (global-org-modern-mode)
       )
 #+end_src
-**** Start Org agenda on startup
+***** Start Org agenda on startup
 #+begin_src emacs-lisp
       ;; (add-hook 'after-init-hook '(lambda ()
       ;;                         (org-agenda-list 1)
@@ -916,44 +807,20 @@ Some variables that we wanna set when org loads
       ;;   :demand t
       ;; )
     #+end_src
-**** Document exports using ox-pandoc
+***** Document exports using ox-pandoc
 #+begin_src emacs-lisp
 (use-package ox-pandoc
   :pin melpa
   :ensure t)
 #+end_src
-*** Startup Dashboard
-#+begin_src emacs-lisp
-(use-package dashboard
-  :ensure t
-  :init
-  (setq dashboard-center-content t
-        dashboard-vertically-center-content t
-        dashboard-icon-type 'all-the-icons
-        dashboard-set-heading-icons t
-        dashboard-set-file-icons t
-        dashboard-startup-banner 'official
-         )
-  :config
-  (dashboard-setup-startup-hook)
-  (setq dashboard-items '((agenda . 5)
-                          (recents . 5)
-                          (projects . 3)
-                          (bookmarks . 3)
-                          (registers . 3)
-                          )
-        dashboard-projects-backend 'projectile
-        )
-  )
-#+end_src
-*** Presentations in org mode with org-present
-**** Visual fill column
+**** Presentations in org mode with org-present
+***** Visual fill column
 This package helps center the text like it should be in a presentation
 #+begin_src emacs-lisp
 (use-package visual-fill-column)
 #+end_src
 
-**** org-present
+***** org-present
 #+begin_src emacs-lisp
 (use-package org-present
   :pin nongnu
@@ -967,7 +834,7 @@ This package helps center the text like it should be in a presentation
 )
 #+end_src
 
-***** hooks
+****** hooks
 #+begin_src emacs-lisp
 (defun sr/org-present-start()
   (set-cursor-color "#2b2828")
@@ -1044,20 +911,20 @@ This package helps center the text like it should be in a presentation
       ("C-x t C-t" . treemacs-find-file)
       ("C-x t M-t" . treemacs-find-tag)))
   #+END_SRC
-*** Treemacs projectile
+**** Treemacs projectile
   #+BEGIN_SRC emacs-lisp
   (use-package treemacs-projectile
     :after treemacs projectile
     :ensure t)
   #+END_SRC
-*** Treemacs magit
+**** Treemacs magit
  #+BEGIN_SRC emacs-lisp
  (use-package treemacs-magit
    :after treemacs magit
    :ensure t)
  #+END_SRC
 ** Language server
-*** eglot mode
+**** eglot mode
 #+begin_src emacs-lisp
 ;; (use-package eglot
 ;;   :ensure t
@@ -1069,7 +936,7 @@ This package helps center the text like it should be in a presentation
 ;; )
 #+end_src
 
-*** lsp mode
+**** lsp mode
   #+BEGIN_SRC emacs-lisp
 
     ;; (use-package lsp-mode
@@ -1099,22 +966,22 @@ This package helps center the text like it should be in a presentation
     ;;   (setq lsp-ui-peek-enable t)
     ;; )
   #+END_SRC
-*** lsp-bridge
+**** lsp-bridge
 Following packages are dependencies required by lsp-bridge: posframe, markdown, yasnippet
-**** Posframe
+***** Posframe
 #+begin_src emacs-lisp
 (use-package posframe
   :ensure t
 )
 #+end_src
-**** Markdown
+***** Markdown
 #+begin_src emacs-lisp
 (use-package markdown-mode
   :pin nongnu
   :ensure t
 )
 #+end_src
-**** lsp-bridge setup
+***** lsp-bridge setup
 #+begin_src emacs-lisp
 (defun sr/setup-lsp-bridge-bindings()   ;
   (define-key acm-mode-map (kbd "C-j") 'acm-select-next)
@@ -1160,8 +1027,149 @@ Following packages are dependencies required by lsp-bridge: posframe, markdown, 
 )
 #+end_src
  
-** Languages
-*** Javascript
+** Startup Dashboard
+#+begin_src emacs-lisp
+(use-package dashboard
+  :ensure t
+  :init
+  (setq dashboard-center-content t
+        dashboard-vertically-center-content t
+        dashboard-icon-type 'all-the-icons
+        dashboard-set-heading-icons t
+        dashboard-set-file-icons t
+        dashboard-startup-banner 'official
+         )
+  :config
+  (dashboard-setup-startup-hook)
+  (setq dashboard-items '((agenda . 5)
+                          (recents . 5)
+                          (projects . 3)
+                          (bookmarks . 3)
+                          (registers . 3)
+                          )
+        dashboard-item-shortcuts '((recents   . "r")
+                                   (bookmarks . "m")
+                                   (projects  . "p")
+                                   (agenda    . "a")
+                                   (registers . "e"))
+        dashboard-projects-backend 'projectile
+        dashboard-agenda-sort-strategy '(time-up)
+        )
+  )
+#+end_src
+** Email using mu4e
+#+begin_src elisp
+  (use-package mu4e
+    :ensure nil
+    :defer 30
+    :config
+    ;; This is set to 't' to avoid mail syncing issues when using mbsync
+    (setq mu4e-change-filenames-when-moving t)
+
+    ;; Refresh mail using isync every 10 minutes
+    (setq mu4e-update-interval (* 10 60))
+    (setq mu4e-get-mail-command "mbsync -a")
+    (setq mu4e-maildir "~/Mail")
+    (setq mu4e-view-show-addresses 't)
+
+    (setq mu4e-contexts
+          (list
+           ;; Work account
+           (make-mu4e-context
+            :name "Spectrum"
+            :match-func
+              (lambda (msg)
+                (when msg
+                  (string-prefix-p "/SpectrumEmail" (mu4e-message-field msg :maildir))))
+            :vars '((user-mail-address . "shwetank@getspectrum.io")
+                    (user-full-name    . "Shwetank Raghuvanshi")
+                    (mu4e-drafts-folder  . "/SpectrumEmail/[Gmail]/Drafts")
+                    (mu4e-sent-folder  . "/SpectrumEmail/[Gmail]/Sent Mail")
+                    (mu4e-refile-folder  . "/SpectrumEmail/[Gmail]/All Mail")
+                    (mu4e-trash-folder  . "/SpectrumEmail/[Gmail]/Trash")))))
+
+    (setq mu4e-maildir-shortcuts
+          '(("/SpectrumEmail/Inbox"             . ?i)
+            ("/SpectrumEmail/[Gmail]/Sent Mail" . ?s)
+            ("/SpectrumEmail/[Gmail]/Trash"     . ?t)
+            ("/SpectrumEmail/[Gmail]/Drafts"    . ?d)
+            ("/SpectrumEmail/[Gmail]/All Mail"  . ?a))))
+
+#+end_src
+** TODO LLM support emacs
+Hoping to use https://github.com/karthink/gptel this in future
+#+begin_src elisp
+;; (use-package vips
+;;   :load-path "~/dotfiles/emacs/llm-chat"
+;;   :config
+;;   (setq vips-lmstudio-api-url "http://localhost:1234/v1/chat/completions")
+;;   (setq openai-api-key "foobar")
+;; )
+#+end_src
+
+** REST client
+#+begin_src emacs-lisp
+   (use-package restclient
+     :ensure t
+   )
+   (use-package ob-restclient
+     :ensure t
+   )
+#+end_src
+** Better help
+#+begin_src emacs-lisp
+  (use-package help-mode+
+        :load-path "~/dotfiles/emacs/help-plus/"
+        :demand t
+        )
+  (use-package help-fns+
+        :load-path "~/dotfiles/emacs/help-plus/"
+        :demand t
+        )
+  (use-package help+
+        :load-path "~/dotfiles/emacs/help-plus/"
+        :demand t
+        )
+  (use-package help+
+        :load-path "~/dotfiles/emacs/help-plus/"
+        :demand t
+        )
+  (use-package help-macro+
+        :load-path "~/dotfiles/emacs/help-plus/"
+        :demand t
+        )
+#+end_src
+** Which key
+   #+begin_src emacs-lisp
+     (use-package which-key
+       :init (which-key-mode)
+       :config
+       (setq which-key-idle-delay 1)
+     )
+   #+end_src
+** Zooming
+#+begin_src emacs-lisp
+(use-package zoom-frm
+   :load-path "~/dotfiles/emacs/font-zooming/"
+   :demand t
+   :config
+   (define-key ctl-x-map [(control ?+)] 'zoom-in/out)
+   (define-key ctl-x-map [(control ?-)] 'zoom-in/out)
+   (define-key ctl-x-map [(control ?=)] 'zoom-in/out)
+   (define-key ctl-x-map [(control ?0)] 'zoom-in/out)
+)
+#+end_src
+** Rainbow delimiters
+   This package makes sure that different braces, parantheses are of different colors.
+   Makes it easy to spot matching pairs
+   #+BEGIN_SRC emacs-lisp
+   (use-package rainbow-delimiters
+     :ensure t
+     :hook (prog-mode . rainbow-delimiters-mode)
+   )
+   #+END_SRC
+* Languages
+** Javascript
  #+BEGIN_SRC emacs-lisp
    (use-package js2-mode
      :mode "\\.js\\(on\\)?\\'"
@@ -1188,7 +1196,7 @@ Following packages are dependencies required by lsp-bridge: posframe, markdown, 
      :ensure t)
 
  #+END_SRC
-*** Smartparens configuration for web, vue, scala and ts
+** Smartparens configuration for web, vue, scala and ts
  The sp-local-pair in config ensures that we get an indented new line between two braces when we open a brace and hit enter
  Configure smartparens
  #+begin_src emacs-lisp
@@ -1225,8 +1233,7 @@ is only tested on  \"insert\" action."
 )
  #+end_src
 
-*** Typescript
-**** Typescript Comint
+** Typescript
 #+begin_src emacs-lisp
    (use-package ts-comint
      :pin melpa
@@ -1274,7 +1281,7 @@ is only tested on  \"insert\" action."
    )
  #+END_SRC
 
-*** Vue setup
+** Vue setup
 **** Web-Mode (Vue)
 ***** ES lint fix
 #+begin_src emacs-lisp
@@ -1355,7 +1362,7 @@ is only tested on  \"insert\" action."
 
 #+end_src
 
-*** Scala
+** Scala
 **** lsp-metals (the language server)
 The language server is metals. emacs lsp package interfaces with it through the lsp-metals package
 #+begin_src emacs-lisp
@@ -1441,7 +1448,7 @@ The language server is metals. emacs lsp package interfaces with it through the 
      (setq sbt:program-options '("-Dsbt.supershell=false"))
   )
   #+END_SRC
-*** Java
+** Java
 #+begin_src emacs-lisp
 (use-package lsp-java
   :pin melpa
@@ -1465,13 +1472,13 @@ The language server is metals. emacs lsp package interfaces with it through the 
 (add-hook 'java-mode-hook 'java-lsp-hook)
 #+end_src
 
-*** Jade / Pug  
+** Jade / Pug  
   #+BEGIN_SRC emacs-lisp
   (use-package pug-mode
     :ensure t
     :pin melpa)
   #+END_SRC
-*** YAML
+** YAML
   #+BEGIN_SRC emacs-lisp
   ;; (use-package yaml-imenu
   ;;   :ensure t
@@ -1484,20 +1491,20 @@ The language server is metals. emacs lsp package interfaces with it through the 
     ;; (yaml-imenu-enable)
   )
   #+END_SRC
-*** Terraform
+** Terraform
 #+begin_src emacs-lisp
 (use-package terraform-mode
   :ensure t
   :pin melpa)
 #+end_src
-*** Coffeescript
+** Coffeescript
   #+BEGIN_SRC emacs-lisp
   (use-package coffee-mode
     :ensure t
     :pin melpa)
   #+END_SRC
 
-*** Python Setup
+** Python Setup
 **** Run linter on Save
 #+begin_src emacs-lisp
 (defun sr/ruff-fix-file ()
@@ -1631,80 +1638,18 @@ We will then wire this function to the lsp-bridge variable =lsp-bridge-get-singl
 )
   #+END_SRC
 
-*** Groovy
+** Groovy
 #+BEGIN_SRC emacs-lisp
    (use-package groovy-mode
      :ensure t	    
      :pin melpa)
 #+END_SRC
-*** Protobuf
+** Protobuf
 #+BEGIN_SRC emacs-lisp
    (use-package protobuf-mode
      :ensure t
      :pin melpa)
 #+END_SRC
-** Email using mu4e
-#+begin_src elisp
-  (use-package mu4e
-    :ensure nil
-    :defer 30
-    :config
-    ;; This is set to 't' to avoid mail syncing issues when using mbsync
-    (setq mu4e-change-filenames-when-moving t)
-
-    ;; Refresh mail using isync every 10 minutes
-    (setq mu4e-update-interval (* 10 60))
-    (setq mu4e-get-mail-command "mbsync -a")
-    (setq mu4e-maildir "~/Mail")
-    (setq mu4e-view-show-addresses 't)
-
-    (setq mu4e-contexts
-          (list
-           ;; Work account
-           (make-mu4e-context
-            :name "Spectrum"
-            :match-func
-              (lambda (msg)
-                (when msg
-                  (string-prefix-p "/SpectrumEmail" (mu4e-message-field msg :maildir))))
-            :vars '((user-mail-address . "shwetank@getspectrum.io")
-                    (user-full-name    . "Shwetank Raghuvanshi")
-                    (mu4e-drafts-folder  . "/SpectrumEmail/[Gmail]/Drafts")
-                    (mu4e-sent-folder  . "/SpectrumEmail/[Gmail]/Sent Mail")
-                    (mu4e-refile-folder  . "/SpectrumEmail/[Gmail]/All Mail")
-                    (mu4e-trash-folder  . "/SpectrumEmail/[Gmail]/Trash")))))
-
-    (setq mu4e-maildir-shortcuts
-          '(("/SpectrumEmail/Inbox"             . ?i)
-            ("/SpectrumEmail/[Gmail]/Sent Mail" . ?s)
-            ("/SpectrumEmail/[Gmail]/Trash"     . ?t)
-            ("/SpectrumEmail/[Gmail]/Drafts"    . ?d)
-            ("/SpectrumEmail/[Gmail]/All Mail"  . ?a))))
-
-#+end_src
-** TODO LLM support emacs
-Hoping to use https://github.com/karthink/gptel this in future
-#+begin_src elisp
-;; (use-package vips
-;;   :load-path "~/dotfiles/emacs/llm-chat"
-;;   :config
-;;   (setq vips-lmstudio-api-url "http://localhost:1234/v1/chat/completions")
-;;   (setq openai-api-key "foobar")
-;; )
-#+end_src
-
-* Key Bindings
-** Global
-*** Use Command key as Meta in OS X.
-  #+BEGIN_SRC emacs-lisp
-      (when (memq window-system '(mac ns))
-        (setq mac-option-key-is-meta nil
-         mac-command-key-is-meta t
-         mac-command-modifier 'meta
-         mac-option-modifier 'super)
-      )
-    #+END_SRC
-
 * Custom functions
 *** enable a minor mode given a regexp matching a file extension
   #+BEGIN_SRC emacs-lisp
@@ -1769,4 +1714,8 @@ When saving .gpg files
     #+BEGIN_SRC emacs-lisp
 (setq epa-pinentry-mode 'loopback)
     #+End_SRC
+* Maximize window on start
+#+begin_src emacs-lisp
+(toggle-frame-maximized)
+#+end_src
 
