@@ -236,20 +236,23 @@ Bug - figure out how to use
 
 ** Snippets(YAS)
    #+BEGIN_SRC emacs-lisp
-   (use-package yasnippet
+   (use-package yasnippet-snippets
+     :ensure t
+     ;; :after yasnippet
+   )
+
+  (use-package yasnippet
      :ensure t
      :diminish yas-minor-mode
      :commands yas-minor-mode
      :config 
+       (setq yas-snippet-dirs (append yas-snippet-dirs '("~/dotfiles/emacs/sr-snippets")))
        (require 'yasnippet-snippets)
        (yas-reload-all)
        (define-key yas-minor-mode-map [(tab)] nil)
+       (define-key yas-minor-mode-map (kbd "SPC") yas-maybe-expand)
        (define-key yas-minor-mode-map (kbd "TAB") nil)
      :bind (("C-<tab>" . yas-expand))
-   )
-   (use-package yasnippet-snippets
-     :ensure t
-     :after yasnippet
    )
    #+END_SRC
 
@@ -724,7 +727,7 @@ Probably unnecessary
 Some variables that we wanna set when org loads
 #+begin_src emacs-lisp
 (defun sr/org-agenda-init()
-  (setq org-agenda-files '("~/orgfiles/agenda/Tasks.org" "~/orgfiles/agenda/HomeTasks.org")
+  (setq org-agenda-files '("~/orgfiles/Tasks.org" "~/orgfiles/HomeTasks.org")
       org-agenda-start-with-log-mode t
       org-log-done 'time
       org-log-into-drawer t
@@ -740,6 +743,7 @@ Some variables that we wanna set when org loads
 #+begin_src emacs-lisp
 (defun sr/org-agenda-open-hook ()
   "Hook to run when org-agenda is opened"
+  (sr/org-agenda-init)
   (setq buffer-face-mode-face '(:height 130))
   (buffer-face-mode)
   (display-line-numbers-mode 0)
@@ -773,7 +777,7 @@ Some variables that we wanna set when org loads
          (python . t)
          ;; (scala . t)
        ))
-      (sr/org-agenda-init)
+      ;; (sr/org-agenda-init)
       ;; src block indentation / editing / syntax highlighting
       (setq org-src-fontify-natively t
         org-src-window-setup 'current-window ;; edit in current window
@@ -829,10 +833,10 @@ Some variables that we wanna set when org loads
 #+end_src
 ***** Start Org agenda on startup
 #+begin_src emacs-lisp
-      ;; (add-hook 'after-init-hook '(lambda ()
-      ;;                         (org-agenda-list 1)
-      ;;                         (global-org-modern-mode)
-      ;;                         (delete-other-windows)))
+      (add-hook 'after-init-hook '(lambda ()
+                              (org-agenda-list 5)
+                              (global-org-modern-mode)
+                              (delete-other-windows)))
 #+end_src
 
     #+begin_src emacs-lisp
@@ -1079,7 +1083,7 @@ Following packages are dependencies required by lsp-bridge: posframe, markdown, 
         dashboard-item-shortcuts '((recents   . "r")
                                    (bookmarks . "m")
                                    (projects  . "p")
-                                   (agenda    . "a")
+                                   ;; (agenda    . "a")
                                    (registers . "e"))
         dashboard-projects-backend 'projectile
         dashboard-agenda-sort-strategy '(time-up)
