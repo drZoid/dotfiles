@@ -252,6 +252,7 @@ Bug - figure out how to use
        (define-key yas-minor-mode-map [(tab)] nil)
        (define-key yas-minor-mode-map (kbd "SPC") yas-maybe-expand)
        (define-key yas-minor-mode-map (kbd "TAB") nil)
+       (yas-global-mode)
      :bind (("C-<tab>" . yas-expand))
    )
    #+END_SRC
@@ -505,7 +506,8 @@ folder, otherwise delete a word"
     Do on fresh install - make sure fonts from 'all the fonts' are installed, doom-modeline needs them to show stuff correctly
     Doom mode line needs this package
    #+BEGIN_SRC emacs-lisp 
-   (use-package all-the-icons)
+   (use-package all-the-icons
+    :if (display-graphic-p))
    ;; Invoke M-x all-the-icons-install-fonts if you are seeing funny characters on the modeline
    #+END_SRC
 **** Doom modeline - the package itself
@@ -1012,6 +1014,7 @@ Following packages are dependencies required by lsp-bridge: posframe, markdown, 
 (use-package markdown-mode
   :pin nongnu
   :ensure t
+  :demand t
 )
 #+end_src
 ***** lsp-bridge setup
@@ -1032,7 +1035,6 @@ Following packages are dependencies required by lsp-bridge: posframe, markdown, 
   (keymap-set lsp-bridge-mode-map "<remap> <xref-find-definitions>" 'lsp-bridge-find-def)
   (keymap-set lsp-bridge-mode-map "<remap> <xref-go-back>" 'lsp-bridge-find-def-return)
   (keymap-set lsp-bridge-mode-map "<remap> <xref-find-references>" 'lsp-bridge-find-references)
-
   )
 
 (use-package lsp-bridge
@@ -1055,8 +1057,9 @@ Following packages are dependencies required by lsp-bridge: posframe, markdown, 
   (setq acm-candidate-match-function 'orderless-flex)
   (setq acm-backend-lsp-candidate-min-length 0)
   (setq acm-enable-quick-access t)
-
   (setq lsp-bridge-enable-inlay-hint 1)
+  ;; (sr/lsp-bridge-java-setup)
+  ;; (global-lsp-bridge-mode)
 )
 #+end_src
  
@@ -1315,10 +1318,18 @@ is only tested on  \"insert\" action."
      :after git-gutter-fringe smartparens eslint-fix ts-comint
      :pin melpa
      :ensure t
-     :mode "\\.tsx?"
+     :mode "\\.\\(tsx?\\|m?js\\)$"
      :init
      (add-hook 'typescript-mode-hook (lambda()
-       (sr/setup-typescript-with-lsp-mode)    
+       ;; (sr/setup-typescript-with-lsp-mode)    
+       (smartparens-mode)
+       (sp-use-smartparens-bindings)
+       (sr/configure-smartparens)
+       (git-gutter-mode)
+       (ligature-mode)
+       (yas-minor-mode)
+       (lsp-bridge-mode)
+
        (local-set-key (kbd "C-x C-e") 'ts-send-last-sexp)
        (local-set-key (kbd "C-M-x") 'ts-send-last-sexp-and-go)
        (local-set-key (kbd "C-c b") 'ts-send-buffer)
@@ -1500,27 +1511,45 @@ The language server is metals. emacs lsp package interfaces with it through the 
   )
   #+END_SRC
 ** Java
-#+begin_src emacs-lisp
-(use-package lsp-java
-  :pin melpa
-  :ensure t
-)
-(defun java-lsp-hook()
-  (message "running scala lsp mode lambda")
-  (require 'smartparens)
-  (require 'smartparens-config)
-  (smartparens-strict-mode)
-  (sp-use-smartparens-bindings)
-  (sr/configure-smartparens)
-  (git-gutter-mode)
-  (ligature-mode)
-  (setq-local lsp-completion-provider :capf)
-  (company-mode)
-  (flycheck-mode)
-  (yas-minor-mode)
-  (lsp))
+The java mode is derived from cc-mode and is built in.
+So we just need to setup the java-mode-hook
 
-(add-hook 'java-mode-hook 'java-lsp-hook)
+#+begin_src emacs-lisp :tangle yes
+(defun sr/lsp-bridge-java-setup()
+  (message "executing java mode hook")
+  (require 'lsp-bridge-jdtls)
+  (setq lsp-bridge-enable-auto-import t)
+  ;; lombok configuration
+  (setq lsp-bridge-jdtls-jvm-args '("-javaagent:/Users/sraghuvanshi/.m2/repository/org/projectlombok/lombok/1.18.32/lombok-1.18.32.jar"))
+  (yas-minor-mode)
+  (lsp-bridge-mode)
+  )
+
+
+(add-hook 'java-mode-hook 'sr/lsp-bridge-java-setup)
+#+end_src
+
+#+begin_src emacs-lisp
+;; (use-package lsp-java
+;;   :pin melpa
+;;   :ensure t
+;; )
+;; (defun java-lsp-hook()
+;;   (message "running scala lsp mode lambda")
+;;   (require 'smartparens)
+;;   (require 'smartparens-config)
+;;   (smartparens-strict-mode)
+;;   (sp-use-smartparens-bindings)
+;;   (sr/configure-smartparens)
+;;   (git-gutter-mode)
+;;   (ligature-mode)
+;;   (setq-local lsp-completion-provider :capf)
+;;   (company-mode)
+;;   (flycheck-mode)
+;;   (yas-minor-mode)
+;;   (lsp))
+
+;; (add-hook 'java-mode-hook 'java-lsp-hook)
 #+end_src
 
 ** Jade / Pug  
