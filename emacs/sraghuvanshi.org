@@ -1206,6 +1206,17 @@ Hoping to use https://github.com/karthink/gptel this in future
      :hook (prog-mode . rainbow-delimiters-mode)
    )
    #+END_SRC
+** Unix pass - password-store
+A package to work with the unix pass utility
+#+begin_src emacs-lisp
+(use-package password-store
+  :load-path "~/dotfiles/emacs/password-store-el/"
+  :demand t)
+(use-package pass
+  :pin melpa
+  :demand t)
+#+end_src
+
 * Languages
 ** Javascript
  #+BEGIN_SRC emacs-lisp
@@ -1788,10 +1799,11 @@ This lets me use emacs as a db client. The server information is stored in db_se
 
     #+End_SRC                  
 *** gnupg fix
+Pinentry is the application that is responsible to for the gpg passphrase.
 This is needed to make sure that emacs prompts for the passphrase in the minibuffer. 
-When saving .gpg files
+When saving or opening .gpg files
     #+BEGIN_SRC emacs-lisp
-(setq epa-pinentry-mode 'loopback)
+(setq epg-pinentry-mode 'loopback)
     #+End_SRC
 
 * Font setup
