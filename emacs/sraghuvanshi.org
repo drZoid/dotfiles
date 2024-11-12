@@ -1,5 +1,16 @@
 #+STARTUP: overview
 * Fundamentals
+** Lexical binding in elisp
+To read more - https://www.emacswiki.org/emacs/DynamicBindingVsLexicalBinding
+#+begin_src emacs-lisp
+(setq org-babel-default-header-args:emacs-lisp '((:lexical . "yes")))
+#+end_src
+** Reduce startup time with less GC
+#+begin_src emacs-lisp
+;; 100MB
+(setq gc-cons-threshold (* 1024 1024 100))
+#+end_src
+
 ** Package Repositories
    #+BEGIN_SRC emacs-lisp
      ;; enable use-ackage
@@ -1525,7 +1536,7 @@ The language server is metals. emacs lsp package interfaces with it through the 
 The java mode is derived from cc-mode and is built in.
 So we just need to setup the java-mode-hook
 
-#+begin_src emacs-lisp :tangle yes
+#+begin_src emacs-lisp
 (defun sr/lsp-bridge-java-setup()
   (message "executing java mode hook")
   (require 'lsp-bridge-jdtls)
@@ -1740,6 +1751,12 @@ We will then wire this function to the lsp-bridge variable =lsp-bridge-get-singl
      :ensure t
      :pin melpa)
 #+END_SRC
+** Kubernetes
+#+begin_src emacs-lisp
+(use-package kubernetes
+  :pin melpa
+  )
+#+end_src
 * Custom functions
 *** enable a minor mode given a regexp matching a file extension
   #+BEGIN_SRC emacs-lisp
