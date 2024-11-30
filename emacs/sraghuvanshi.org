@@ -261,7 +261,7 @@ Bug - figure out how to use
        (require 'yasnippet-snippets)
        (yas-reload-all)
        (define-key yas-minor-mode-map [(tab)] nil)
-       (define-key yas-minor-mode-map (kbd "SPC") yas-maybe-expand)
+       ;; (define-key yas-minor-mode-map (kbd "SPC") yas-maybe-expand) keeps triggering yas expand when writing comments
        (define-key yas-minor-mode-map (kbd "TAB") nil)
        (yas-global-mode)
      :bind (("C-<tab>" . yas-expand))
@@ -297,8 +297,8 @@ See if this is necessary
   (use-package sublime-themes
     :ensure t
     :pin melpa
-    ;; :config
-       ;;(load-theme 'odersky t)
+    :config
+       (load-theme 'spolsky t)
   )
 #+end_src
 **** Solarized themes
@@ -310,11 +310,18 @@ See if this is necessary
   ;;    (load-theme 'solarized-selenized-white t)
 )
 #+end_src
-**** Modus themes
-#+begin_src emacs-lisp
-(load-theme 'modus-vivendi t)
-#+end_src
 **** EF themes
+#+begin_src emacs-lisp
+(use-package ef-themes
+  :pin gnu
+  :demand t
+  :ensure t
+  :config
+    ;; (load-theme 'ef-light t)
+    ;; (load-theme 'ef-dream t)
+  (load-theme 'ef-frost)
+  )
+#+end_src
 ** Switching windows with Ace window
   #+BEGIN_SRC emacs-lisp
   (use-package ace-window
@@ -575,7 +582,7 @@ Probably unnecessary
   #+END_SRC
 ** Meow mode
 #+begin_src emacs-lisp
-(defun meow-setup ()
+(defun meow-qwerty-setup ()
   (setq meow-cheatsheet-layout meow-cheatsheet-layout-qwerty)
   (setq meow-visit-sanitize-completion nil)
   (setq meow-use-clipboard 1)
@@ -674,10 +681,99 @@ Probably unnecessary
    '("'" . repeat)
    '("<escape>" . ignore)
    ))
+(defun meow-colemak-setup ()
+  (setq meow-cheatsheet-layout meow-cheatsheet-layout-colemak)
+  (setq meow-use-clipboard 1)
+
+  (meow-motion-overwrite-define-key
+   ;; Use e to move up, n to move down.
+   ;; Since special modes usually use n to move down, we only overwrite e here.
+   '("e" . meow-prev)
+   '("<escape>" . ignore))
+  (define-key meow-insert-state-keymap (kbd "C-g") 'meow-insert-exit)
+  (define-key meow-insert-state-keymap (kbd "M-o") 'meow-insert-exit)
+  (define-key meow-insert-state-keymap (kbd "s-h") 'meow-backward-delete)
+  (define-key meow-insert-state-keymap (kbd "s-l") 'meow-delete)
+  (define-key meow-insert-state-keymap (kbd "s-/") 'dabbrev-completion)
+
+  (meow-leader-define-key
+   '("?" . meow-cheatsheet)
+   ;; To execute the originally e in MOTION state, use SPC e.
+   '("e" . "H-e")
+   '("1" . meow-digit-argument)
+   '("2" . meow-digit-argument)
+   '("3" . meow-digit-argument)
+   '("4" . meow-digit-argument)
+   '("5" . meow-digit-argument)
+   '("6" . meow-digit-argument)
+   '("7" . meow-digit-argument)
+   '("8" . meow-digit-argument)
+   '("9" . meow-digit-argument)
+   '("0" . meow-digit-argument))
+  (meow-normal-define-key
+   '("0" . meow-expand-0)
+   '("1" . meow-expand-1)
+   '("2" . meow-expand-2)
+   '("3" . meow-expand-3)
+   '("4" . meow-expand-4)
+   '("5" . meow-expand-5)
+   '("6" . meow-expand-6)
+   '("7" . meow-expand-7)
+   '("8" . meow-expand-8)
+   '("9" . meow-expand-9)
+   '("-" . negative-argument)
+   '(";" . meow-reverse)
+   '("," . meow-inner-of-thing)
+   '("." . meow-bounds-of-thing)
+   '("[" . meow-beginning-of-thing)
+   '("]" . meow-end-of-thing)
+   '("/" . meow-visit)
+   '("a" . meow-append)
+   '("A" . meow-open-below)
+   '("b" . meow-back-word)
+   '("B" . meow-back-symbol)
+   '("c" . meow-change)
+   '("e" . meow-prev)
+   '("E" . meow-prev-expand)
+   '("f" . meow-find)
+   '("g" . meow-cancel-selection)
+   '("G" . meow-grab)
+   '("h" . meow-left)
+   '("H" . meow-left-expand)
+   '("i" . meow-right)
+   '("I" . meow-right-expand)
+   '("j" . meow-join)
+   '("k" . meow-kill)
+   '("l" . meow-line)
+   '("L" . meow-goto-line)
+   '("m" . meow-mark-word)
+   '("M" . meow-mark-symbol)
+   '("n" . meow-next)
+   '("N" . meow-next-expand)
+   '("o" . meow-block)
+   '("O" . meow-to-block)
+   '("p" . meow-yank)
+   '("q" . meow-quit)
+   '("r" . meow-replace)
+   '("s" . meow-insert)
+   '("S" . meow-open-above)
+   '("t" . meow-till)
+   '("u" . meow-undo)
+   '("U" . meow-undo-in-selection)
+   '("v" . meow-search)
+   '("w" . meow-next-word)
+   '("W" . meow-next-symbol)
+   '("x" . meow-delete)
+   '("X" . meow-backward-delete)
+   '("y" . meow-save)
+   '("z" . meow-pop-selection)
+   '("'" . repeat)
+   '("<escape>" . ignore)))
 (use-package meow
   :ensure t
   :config
-  (meow-setup)
+  (meow-colemak-setup)
+  ;; (meow-qwerty-setup)
   (meow-global-mode 1)
 )
 #+end_src
@@ -692,6 +788,14 @@ Probably unnecessary
 
 #+end_src
 ** Org mode
+**** Rest client that works in org mode
+#+begin_src emacs-lisp
+(use-package verb
+  :ensure t)
+#+end_src
+
+#+RESULTS:
+
 **** Text centering in org agenda buffer with Olivetti mode
 #+begin_src emacs-lisp
 (use-package olivetti
@@ -740,7 +844,7 @@ Probably unnecessary
 Some variables that we wanna set when org loads
 #+begin_src emacs-lisp
 (defun sr/org-agenda-init()
-  (setq org-agenda-files '("~/orgfiles/Tasks.org" "~/orgfiles/HomeTasks.org")
+  (setq org-agenda-files '("~/orgfiles/Tasks.org")
       org-agenda-start-with-log-mode t
       org-log-done 'time
       org-log-into-drawer t
@@ -785,13 +889,14 @@ Some variables that we wanna set when org loads
       (org-babel-do-load-languages
       'org-babel-load-languages
       '(
-         (restclient . t)
+         ;; (restclient . t) we use verb mode now
          (sqlite . t)
          (python . t)
          ;; (scala . t)
        ))
       ;; (sr/org-agenda-init)
       ;; src block indentation / editing / syntax highlighting
+      (define-key org-mode-map (kbd "C-c C-r") verb-command-map)
       (setq org-src-fontify-natively t
         org-src-window-setup 'current-window ;; edit in current window
         org-src-strip-leading-and-trailing-blank-lines t
@@ -883,10 +988,10 @@ This package helps center the text like it should be in a presentation
 ****** hooks
 #+begin_src emacs-lisp
 (defun sr/org-present-start()
-  (set-cursor-color "#2b2828")
+  (set-cursor-color "#787171")
   (setq-local org-image-actual-width nil)
   (org-present-read-write)
-  (setq-local visual-fill-column-width 90)
+  (setq-local visual-fill-column-width 70)
   (setq header-line-format " ");; set a blank header line to create blank space at the top
   (org-display-inline-images)
   (blink-cursor-mode 0)
@@ -920,7 +1025,6 @@ This package helps center the text like it should be in a presentation
 
 #+RESULTS:
 | sr/org-present-end |
-
 ** Treemacs
   #+BEGIN_SRC emacs-lisp
   (use-package treemacs
@@ -928,6 +1032,7 @@ This package helps center the text like it should be in a presentation
     :defer t
     :pin melpa
     :config
+    ;; (setq treemacs-width 50)
     (progn
       (setq treemacs-follow-after-init          t
             treemacs-width                      50
@@ -1052,7 +1157,7 @@ Following packages are dependencies required by lsp-bridge: posframe, markdown, 
   :load-path "~/dotfiles/emacs/lsp-bridge"
   :demand t
   :config
-  (setq lsp-bridge-python-command "/Users/shwetank/venvs/lsp-bridge-venv/bin/python")
+  (setq lsp-bridge-python-command "/Users/sraghuvanshi/.venv/lsp-bridge/bin/python")
   (sr/setup-lsp-bridge-bindings)
   ;; tabnine isn't open source
   (setq acm-enable-tabnine nil)
@@ -1068,6 +1173,7 @@ Following packages are dependencies required by lsp-bridge: posframe, markdown, 
   (setq acm-candidate-match-function 'orderless-flex)
   (setq acm-backend-lsp-candidate-min-length 0)
   (setq acm-enable-quick-access t)
+  (setq acm-quick-access-use-number-select t)
   (setq lsp-bridge-enable-inlay-hint 1)
   ;; (sr/lsp-bridge-java-setup)
   ;; (global-lsp-bridge-mode)
@@ -1407,8 +1513,8 @@ is only tested on  \"insert\" action."
   :mode "\\.vue\\'"
   :init
   (add-hook 'web-mode-hook (lambda()
-    ;; (sr/lsp-bridge-setup)
-    (sr/lsp-mode-vue-setup)
+    (sr/lsp-bridge-setup)
+    ;; (sr/lsp-mode-vue-setup)
   )) 
   :config
     (setq web-mode-markup-indent-offset 2)
@@ -1689,14 +1795,24 @@ We will then wire this function to the lsp-bridge variable =lsp-bridge-get-singl
   )
 #+end_src
 ***** Define the lsp-bridge hook that does the wiring
-
+pylsp checklist -
+- [ ] Create a virtualenv for lsp-bridge
+- [ ] Install lsp bridge dependencies and update the lsp-bridge python command to point to this venv
+- [ ] Install pylsp
+  https://github.com/python-lsp/python-lsp-server
+    - [ ] Install pylsp-ruff plugin
+      https://github.com/python-lsp/python-lsp-ruff
+    - [ ] install pylsp-rope
+      https://github.com/python-rope/pylsp-rope
+    - [ ] install pylsp-mypy
+      https://github.com/python-lsp/pylsp-mypy
 #+begin_src emacs-lisp
 (defun python-lsp-bridge-hook()
   (message "running python lsp-bridge hook")
   ;; (setq-local lsp-bridge-get-single-lang-server-by-project 'sr/lsp-bridge-get-single-lang-server-by-project)
-  ;; (setq lsp-bridge-python-multi-lsp-server "pyright_ruff")
-  (setq lsp-bridge-python-multi-lsp-server "pyright-background-analysis_ruff")
-  ;; (setq lsp-bridge-python-multi-lsp-server nil)
+  (setq lsp-bridge-python-multi-lsp-server "pyright_ruff")
+  ;; (setq lsp-bridge-python-multi-lsp-server "pylsp_ruff")
+  (setq lsp-bridge-python-multi-lsp-server nil)
   ;; (setq lsp-bridge-python-lsp-server "pylsp")
 
   (add-hook 'after-save-hook (lambda()
