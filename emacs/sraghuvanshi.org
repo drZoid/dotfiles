@@ -237,14 +237,12 @@ Bug - figure out how to use
          company-minimum-prefix-length 1)
        :config
        ;; (unbind-key "C-h" company-active-map);; C-h deletes left char like in evil insert mode
-       (unbind-key "C-[" company-active-map);; ESC sends a prefix by default and I want it to switch evil / meow to normal mode
+       ;; (unbind-key "C-[" company-active-map);; ESC sends a prefix by default and I want it to switch evil / meow to normal mode
        (define-key company-active-map (kbd "C-j") 'company-select-next-or-abort)
        (define-key company-active-map (kbd "C-k") 'company-select-previous-or-abort)
-       (unbind-key "C-h" company-active-map);; C-h opens doc buffer and I wanna keep the help C-h functionality
        (setq company-backends '((company-capf :with company-dabbrev-code company-yasnippet company-ispell :separate)))
      )
    #+END_SRC
-
 ** Snippets(YAS)
    #+BEGIN_SRC emacs-lisp
    (use-package yasnippet-snippets
@@ -319,7 +317,7 @@ See if this is necessary
   :config
     ;; (load-theme 'ef-light t)
     ;; (load-theme 'ef-dream t)
-  (load-theme 'ef-frost)
+  (load-theme 'ef-owl t)
   )
 #+end_src
 ** Switching windows with Ace window
@@ -416,8 +414,8 @@ folder, otherwise delete a word"
   :custom
   (vertico-cycle t)
   :bind (:map vertico-map
-        ("C-j" . vertico-next)
-        ("C-k" . vertico-previous)
+        ("C-n" . vertico-next)
+        ("C-e" . vertico-previous)
         ("C-f" . vertico-exit)
         ("M-i" . vertico-quick-insert)
         ("C-i" . vertico-quick-exit)
@@ -457,8 +455,8 @@ folder, otherwise delete a word"
   ;; This should ideally be 
   ;; ordering is reversed in reverse map therefore C-j and C-k need to be swapped
   (add-hook 'vertico-reverse-mode-hook (lambda()
-     (define-key vertico-reverse-map (kbd "C-j") 'vertico-previous)
-     (define-key vertico-reverse-map (kbd "C-k") 'vertico-next)))
+     (define-key vertico-reverse-map (kbd "C-n") 'vertico-previous)
+     (define-key vertico-reverse-map (kbd "C-e") 'vertico-next)))
 )
 
   ;; some emacs settings relevant to completions
@@ -505,11 +503,14 @@ folder, otherwise delete a word"
     (marginalia-mode))
 #+end_src
 **** Embark
+
 #+begin_src emacs-lisp
+  (unbind-key "s-d" global-map);; s-d is isearch-repeat-backward
+
   (use-package embark
-    :bind (("C-S-a" . embark-act)
+    :bind (("s-S-d" . embark-act)
            :map minibuffer-local-map
-           ("C-d" . embark-act))
+           ("s-d" . embark-act))
     :config
     ;; Show Embark actions via which-key
     (setq embark-action-indicator
@@ -565,6 +566,8 @@ folder, otherwise delete a word"
               )
       :bind-keymap
         ("s-p" . projectile-command-map)
+      :bind (:map projectile-command-map
+         ("t" . projectile-run-shell))
       :config
       (projectile-global-mode)
       ;; remove "workspace" as a project marker for projectile
@@ -774,6 +777,7 @@ Probably unnecessary
   :config
   (meow-colemak-setup)
   ;; (meow-qwerty-setup)
+  (setq meow-visit-sanitize-completion nil)
   (meow-global-mode 1)
 )
 #+end_src
@@ -902,6 +906,8 @@ Some variables that we wanna set when org loads
         org-src-strip-leading-and-trailing-blank-lines t
         org-src-preserve-indentation t ;; do not put two spaces on the left
         org-src-tab-acts-natively t)
+      ;;pretty entities for superscript and subscript to only {}
+      (setq org-use-sub-superscripts nil)
     )
 
 (add-hook 'org-agenda-mode-hook 'sr/org-agenda-open-hook)
@@ -997,14 +1003,16 @@ This package helps center the text like it should be in a presentation
   (blink-cursor-mode 0)
   (setq-local visual-fill-column-center-text t)
   (display-line-numbers-mode 0)
-  (setq-local face-remapping-alist '((default (:height 1.5) variable-pitch)
-                                     (header-line (:height 4.0) variable-pitch)
+  (setq-local face-remapping-alist '(
+                                     (default (:height 1.5) variable-pitch)
+                                     (header-line (:height 3.0) variable-pitch)
                                      (org-level-1 (:height 1.6) org-level-1)
-                                     (org-code (:height 1.55) org-code)
-                                     (org-verbatim (:height 1.55) org-verbatim)
+                                     (org-code (:height 1.5) org-code)
+                                     (org-verbatim (:height 1.5) org-verbatim)
                                      (org-block (:height 1.5) org-block)
                                      (org-block-begin-line (:height 0.7) org-block-begin-line)
-                                     (org-document-title (:height 1.75))))
+                                     (org-document-title (:height 1.75))
+                                     ))
   (visual-fill-column-mode 1)
   (visual-line-mode t)
 )
@@ -1074,17 +1082,20 @@ This package helps center the text like it should be in a presentation
    :after treemacs magit
    :ensure t)
  #+END_SRC
+
 ** Language server
 **** eglot mode
 #+begin_src emacs-lisp
-;; (use-package eglot
-;;   :ensure t
-;;   :demand t
-;;   :config
-;;   ;; (add-to-list 'eglot-server-programs '(web-mode . ("npx" "@volar/vue-language-server" "--stdio"))) starts up but does not work
-;;   (define-key eglot-mode-map (kbd "C-c c w") 'eglot-rename)
-;;   (define-key eglot-mode-map (kbd "C-c o") 'eglot-code-action-organize-imports)
-;; )
+(use-package eglot
+  :ensure t
+  :demand t
+  :config
+  (add-to-list 'eglot-server-programs '(python-mode . ("pyright-langserver" "--stdio")))
+
+  ;; (add-to-list 'eglot-server-programs '(web-mode . ("npx" "@volar/vue-language-server" "--stdio"))) starts up but does not work
+  (define-key eglot-mode-map (kbd "C-c c w") 'eglot-rename)
+  (define-key eglot-mode-map (kbd "C-c o") 'eglot-code-action-organize-imports)
+)
 #+end_src
 
 **** lsp mode
@@ -1192,6 +1203,10 @@ Following packages are dependencies required by lsp-bridge: posframe, markdown, 
         dashboard-set-file-icons t
         dashboard-startup-banner 'official
          )
+  :bind (:map dashboard-mode-map
+    ("n" . dashboard-next-line)
+    ("e" . dashboars-previous-line)
+  )
   :config
   (dashboard-setup-startup-hook)
   (setq dashboard-items '((agenda . 5)
@@ -1252,7 +1267,23 @@ Following packages are dependencies required by lsp-bridge: posframe, markdown, 
 
 #+end_src
 ** TODO LLM support emacs
+
+
 Hoping to use https://github.com/karthink/gptel this in future
+#+begin_src emacs-lisp
+(use-package gptel
+  :pin nongnu
+  :config
+  (setq
+   gptel-model 'test
+   gptel-backend (gptel-make-openai "lm-studio"          ;Any name
+                  :stream t                             ;Stream responses
+                  :protocol "http"
+                  :host "localhost:1234"                ;Llama.cpp server location
+                  :models '(test)) )
+  )
+
+#+end_src
 #+begin_src elisp
 ;; (use-package vips
 ;;   :load-path "~/dotfiles/emacs/llm-chat"
@@ -1717,7 +1748,7 @@ So we just need to setup the java-mode-hook
 #+begin_src emacs-lisp
 (defun sr/ruff-fix-file ()
   (interactive)
-  (shell-command (concat "ruff check " (buffer-file-name))))
+  (shell-command (concat "ruff check " (buffer-file-name) " --fix")))
 
 (defun sr/black-fix-file ()
   (interactive)
@@ -1725,28 +1756,17 @@ So we just need to setup the java-mode-hook
 
 (defun sr/python-lint-fix-file-and-revert ()
   (interactive)
-  (sr/black-fix-file)
+  ;; (sr/black-fix-file)
   (sr/ruff-fix-file)
   (revert-buffer t t))
 #+end_src
 
-**** Poetry
-#+begin_src emacs-lisp
-(use-package poetry
-  :ensure t
-  :demand t
-  ;; :config
-  ;; (setq poetry-tracking-strategy 'projectile)
-  ;; (poetry-tracking-mode 1)
-)
-#+end_src
 **** Python eglot hook
 #+begin_src emacs-lisp
 (defun python-eglot-hook()
    (message "running poetry eglot mode lambda")
    (require 'smartparens)
    (require 'smartparens-config)
-   (poetry-tracking-mode)
    (smartparens-mode)
    (sp-use-smartparens-bindings)
    (sr/configure-smartparens)
@@ -1755,6 +1775,9 @@ So we just need to setup the java-mode-hook
    (company-mode)
    (yas-minor-mode)
    (eglot-ensure)
+    (add-hook 'after-save-hook (lambda()
+         (message "running after save hook")
+         (sr/python-lint-fix-file-and-revert)) nil t)
 )
 #+end_src
 **** Python lsp-bridge hook
@@ -1812,12 +1835,9 @@ pylsp checklist -
   ;; (setq-local lsp-bridge-get-single-lang-server-by-project 'sr/lsp-bridge-get-single-lang-server-by-project)
   (setq lsp-bridge-python-multi-lsp-server "pyright_ruff")
   ;; (setq lsp-bridge-python-multi-lsp-server "pylsp_ruff")
-  (setq lsp-bridge-python-multi-lsp-server nil)
+  ;; (setq lsp-bridge-python-multi-lsp-server nil)
   ;; (setq lsp-bridge-python-lsp-server "pylsp")
 
-  (add-hook 'after-save-hook (lambda()
-     (message "running after save hook")
-     (sr/python-lint-fix-file-and-revert)) nil t)
   (require 'smartparens)
   (require 'smartparens-config)
   (sp-use-smartparens-bindings)
@@ -1832,27 +1852,22 @@ pylsp checklist -
 
 **** Python mode
   #+BEGIN_SRC emacs-lisp
-;; (defun poetry-activate-advice(orig-fun &rest args)
-;;   (message "restarting lsp-bridge-process to pick up python from current venv")
-;;   (let ((result (apply orig-fun args)))
-;;     (message "Python is now %S" (executable-find "python"))
-;;     (sr/lsp-bridge-get-single-lang-server-by-project "foobar" "bazqux")
-;;     (message "Restarting lsp-bridge")
-;;     (lsp-bridge-restart-process)
-;;   result)
-;;   )
-
-;; (advice-add 'poetry-venv-workon :around #'poetry-activate-advice)
-
 (use-package python-mode
     :ensure t
+    :demand t
     :init
     ;; (add-hook 'python-mode-hook 'python-eglot-hook)
-    (add-hook 'python-mode-hook 'python-lsp-bridge-hook)
-    ;; :config
-    ;; this works but causes some other key combination to break in python mode map
-   ;; (define-key python-mode-map (kbd "ESC") (kbd "<escape>"))
+    ;; (add-hook 'python-mode-hook 'python-lsp-bridge-hook)
+    :config
 )
+(add-to-list 'eglot-server-programs
+   `(python-mode
+     . ,(eglot-alternatives '(("pyright-langserver" "--stdio")
+                               "jedi-language-server"
+                               "pylsp"))))
+
+(add-hook 'python-mode-hook 'python-eglot-hook)
+
   #+END_SRC
 
 ** Groovy
@@ -1871,7 +1886,19 @@ pylsp checklist -
 #+begin_src emacs-lisp
 (use-package kubernetes
   :pin melpa
+  :ensure t
+  :demand t
   )
+#+end_src
+** Golang
+#+begin_src emacs-lisp
+(use-package go-mode
+  :ensure t
+  :hook (go-mode . eglot-ensure) ;; Start eglot when go-mode is active
+  :config
+  ;; automatically format code with gofmt on save
+  (add-hook 'before-save-hook #'gofmt-before-save t t))
+
 #+end_src
 * Custom functions
 *** enable a minor mode given a regexp matching a file extension
@@ -1929,15 +1956,48 @@ This lets me use emacs as a db client. The server information is stored in db_se
   (interactive "SWhich db?:")
   (insert (retrieve-port-fwd connection))
 )
+#+end_src
 
-    #+End_SRC                  
-*** gnupg fix
+* Shell Configuration
+** Unify shell history with zsh
+This configuration loads the command history from `.zsh_history` when an Emacs shell is started. This populates the command ring, giving you access to commands from previous sessions.
+
+We only need to *read* the history file. The running `zsh` process itself is responsible for *writing* new commands to its history file, especially if options like `INC_APPEND_HISTORY` are set in `.zshrc`.
+
+*Important*: This setup works best if you do *not* have `EXTENDED_HISTORY` enabled in your `.zshrc`. If you do, the timestamps may appear as part of the command in the Emacs history ring.
+
+#+begin_src emacs-lisp
+(setq comint-input-ring-size 2000)
+
+#+end_src
+
+    
+** gnupg fix
 Pinentry is the application that is responsible to for the gpg passphrase.
 This is needed to make sure that emacs prompts for the passphrase in the minibuffer. 
 When saving or opening .gpg files
     #+BEGIN_SRC emacs-lisp
 (setq epg-pinentry-mode 'loopback)
     #+End_SRC
+** transpose windows horizontally or vertically
+#+begin_src emacs-lisp
+(defun sr/window-split-toggle ()
+  "Toggle between horizontal and vertical split with two windows."
+  (interactive)
+  (if (> (length (window-list)) 2)
+      (error "Can't toggle with more than 2 windows!")
+    (let ((func (if (window-full-height-p)
+                    #'split-window-vertically
+                  #'split-window-horizontally)))
+      (delete-other-windows)
+      (funcall func)
+      (save-selected-window
+        (other-window 1)
+        (switch-to-buffer (other-buffer))))))
+
+(bind-key "C-c O" 'sr/window-split-toggle global-map) 
+
+#+end_src
 
 * Font setup
 #+begin_src emacs-lisp

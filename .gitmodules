@@ -4,3 +4,6 @@
 [submodule "emacs/org-mode"]
 	path = emacs/org-mode
 	url = git@github.com:bzg/org-mode.git
+[submodule "emacs/google-gemini-library"]
+	path = emacs/google-gemini-library
+	url = https://github.com/emacs-openai/google-gemini.git
